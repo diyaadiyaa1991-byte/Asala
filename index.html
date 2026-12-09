@@ -329,6 +329,12 @@ body.twin .page::before,#frameP{display:none}
 .vhbox td:first-child{width:46%;font-weight:700;color:#1b1f24}
 .vhbox code{direction:ltr;unicode-bidi:isolate;background:#f1f4f8;border-radius:4px;padding:0 4px;font-family:monospace}
 .vhbox .vhnote{background:#fff7e0;border-radius:8px;padding:6px 8px;margin:8px 0;font-size:13px}
+.vhtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vhsearch{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;margin:6px 0 2px}
+.vhsec[hidden],.vhbox tr[hidden]{display:none}
+.vhsub{margin:0 0 2px;font-size:12px;color:var(--muted)}
+.vhr{font-family:"Noto Naskh Arabic","Amiri",serif;font-size:15px;direction:ltr;unicode-bidi:isolate;text-align:right;color:#1f5f8b;white-space:nowrap}
+.vhfoot{color:var(--muted);text-align:center;margin:12px 0}
 .vhbox .vhx{float:left;border:1px solid var(--line);background:#fff;color:#1b1f24;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px}
 </style>
 <style>/* ===================== teacher plans (الخطط) ===================== */
@@ -473,6 +479,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="g" id="bImg">🖼️ صورة</button>
     <button class="g" id="bShape">📐 شكل</button>
     <button class="g" id="bMic">🎤 إملاء صوتي</button>
+    <button class="g" id="bCmds" title="كل أوامر الصوت والرموز">📋 أوامر الصوت</button>
     <button id="bSave">💾 حفظ ملف</button>
     <button id="bOpen">📂 فتح ملف</button>
     <button class="g" id="bTwin">📑 نسختين بالورقة</button>
@@ -485,7 +492,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
     <span class="credit">إعداد وتصميم: ضياء محمد علي</span>
-    <span class="ver" id="ver">الإصدار 36</span>
+    <span class="ver" id="ver">الإصدار 37</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -5670,6 +5677,7 @@ const VM=(()=>{
     [/زائد|زايد|بلس|موجب|plus/," + "],[/ناقص|سالب|ماينس|minus|negative/," - "],
     [/مضروب في|مضروبا في|ضرب|في|times|multiplied by|multiply/," * "],
     [/مقسوم علي|تقسيم|قسمه|divided by/," DIV "],
+    [/عمودي علي|perpendicular to/," PERP "],
     [/علي|over/," / "],
     [/نهايه الجذر|سد الجذر|اغلق الجذر|end root/," ) "],
     [/الجذر التكعيبي ل|الجذر التكعيبي|جذر تكعيبي|جذر ثلاثي|cube root of|cube root/," CBRT "],
@@ -6236,46 +6244,50 @@ function vSwitchLang(code,msg){
   $("vlive").textContent="✓ "+msg;
 }
 function vHelpSheet(){
-  const rows=(list)=>list.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join("");
-  const H=`<div class="vhbox" role="dialog" aria-label="أوامر الصوت">
-    <button type="button" class="vhx" id="vhClose">إغلاق ✕</button>
-    <h3>📋 أوامر الصوت</h3>
-    <div class="vhnote">احچي الأمر لوحده، وينفذ مباشرة. الكلام الباقي ينكتب كما هو. إذا ما فهم أمر، اكتبه بالكيبورد.</div>
-    <h4>علامات الترقيم</h4>
-    <table>${rows([
-      ["نقطتين","<code>:</code>"],["فاصلة","<code>،</code>"],["فاصلة منقوطة","<code>؛</code>"],
-      ["نقطة (آخر الجملة)","<code>.</code>"],["علامة استفهام","<code>؟</code>"],["علامة تعجب","<code>!</code>"],
-      ["قوس مفتوح / قوس مغلق","<code>(</code> <code>)</code>"],["خط فراغ / فراغ","تنكتب ______ مسافة للإجابة"],["نقاط","تنكتب .........."]
-    ])}</table>
-    <h4>الأسطر والأسئلة والفروع</h4>
-    <table>${rows([
-      ["سطر جديد","ينزل سطر"],["سؤال جديد / اضف سؤال","يضيف سؤال جديد"],["فرع جديد / اضف فرع","يضيف فرع للسؤال"],
-      ["امسح","يمسح آخر جملة"],["امسح الكلمه","يمسح آخر كلمة"],["انزل / اصعد","ينتقل للحقل اللي بعده أو اللي قبله"],
-      ["وقف","يوقف الإملاء"]
-    ])}</table>
-    <h4>الكتابة بالعربي والإنكليزي</h4>
-    <table>${rows([
+  const SEC=[
+    {t:"رموز المجموعات والفترات",note:"احچي اللي بالعمود الأول، ينكتب اللي بالعمود الثاني",rows:[
+      ["تقاطع","∩"],["اتحاد","∪"],["جزء من","⊂"],["ليس جزء من","⊄"],["ينتمي / لا ينتمي","∈ / ∉"],
+      ["أصغر من / أصغر من أو يساوي","< / ≤"],["أكبر من / أكبر من أو يساوي","> / ≥"],
+      ["قوس المجموعة … سد قوس المجموعة","{ … }"],["بحيث","："],["قوس … سد قوس","( … )"],["قوس مربع … سد قوس مربع","[ … ]"],
+      ["ح (الأعداد الحقيقية)","ℝ"],["المجموعة الخالية","∅"]]},
+    {t:"أوامر أستاذ الرياضيات",note:"المعادلة تنكتب كاملة، وتقدر تعدلها بعدين",rows:[
+      ["س على ٢","كسر بالبسط والمقام"],["جذر ٢ / جذر تكعيبي ٨","√2 / ∛8"],["س تربيع / س تكعيب","x² / x³"],["س مرفوع للقوة ن","xⁿ"],
+      ["القيمة المطلقة س","|x|"],["نهاية س تقترب من صفر","lim x→0"],["مشتقة س","d/dx x"],["تكامل س دي اكس","∫ x dx"],
+      ["مجموع","∑"],["جا / جتا / ظا","sin / cos / tan"],["لوغاريتم س / لوغاريتم طبيعي س","log x / ln x"],
+      ["ط / ما لا نهاية","π / ∞"],["٣٠ درجة","30°"],["٥ مضروب","5!"],["زائد أو ناقص","±"],
+      ["لا يساوي / يقارب","≠ / ≈"],["يوازي / عمودي على","∥ / ⊥"],["زاوية ا ب ج / مثلث ا ب ج","∠ / △"],
+      ["وضع المعادلات (∑)","كل جملة تحچيها تصير معادلة"]]},
+    {t:"الكتابة والتنقل",rows:[
+      ["سطر جديد","ينزل سطر"],["سؤال جديد / اضف سؤال","يضيف سؤال"],["فرع جديد / اضف فرع","يضيف فرع للسؤال"],
+      ["امسح / امسح الكلمة","يمسح آخر جملة / آخر كلمة"],["انزل / اصعد","ينتقل للحقل اللي بعده / اللي قبله"],["وقف","يوقف الإملاء"]]},
+    {t:"الكتابة بالعربي والإنكليزي",rows:[
       ["إنكليزي","الكلام اللي بعدها ينكتب بالإنكليزي"],["عربي","يرجع للعربي"],
-      ["الكيبورد الإنكليزي","تكتب بيه مباشرة، وينكتب بجنب العربي بدون مشكلة"]
-    ])}</table>
-    <h4>الأرقام والحروف</h4>
-    <table>${rows([
-      ["رقم واحد","١)"],["رقم اثنين نقطتين","٢:"],["حرف ألف","أ)"],["حرف باء شرطة","ب-"],["فراغ","____________"]
-    ])}</table>
-    <h4>المعادلات والرموز</h4>
-    <table>${rows([
-      ["وضع المعادلات (∑)","كل جملة تحچيها تصير معادلة"],["معادلة … (مثال: معادلة س تربيع زائد ٣ س يساوي صفر)","تنكتب معادلة"],
-      ["تقاطع / اتحاد / جزء من / ينتمي","∩ ∪ ⊂ ∈"],["أصغر من / أكبر من / أصغر من أو يساوي","&lt; &gt; ≤"],
-      ["جذر / على / أس / تكامل","تنكتب بالشكل الرياضي"]
-    ])}</table>
-    <h4>التشكيل</h4>
-    <table>${rows([
-      ["شكل الكلمه","يشكّل الكلمة اللي قبل المؤشر"],["شكل الجمله","يشكّل الجملة كاملة"],["وضع التشكيل (ـَ)","احچي الكلمة وبعدها حركتها"]
-    ])}</table>
+      ["الكيبورد الإنكليزي","تكتب بيه مباشرة، وينكتب بجنب العربي"]]},
+    {t:"علامات الترقيم",rows:[
+      ["نقطتين","："],["فاصلة","،"],["فاصلة منقوطة","؛"],["نقطة (آخر الجملة)","."],["علامة استفهام","؟"],["علامة تعجب","!"],
+      ["قوس مفتوح / قوس مغلق","( )"],["خط فراغ / فراغ","______ (مسافة للإجابة)"],["نقاط",".........."]]},
+    {t:"الأرقام والحروف",rows:[
+      ["رقم واحد","١)"],["رقم اثنين نقطتين","٢:"],["حرف ألف","أ)"],["حرف باء شرطة","ب-"]]},
+    {t:"التشكيل",rows:[
+      ["شكل الكلمة","يشكّل الكلمة اللي قبل المؤشر"],["شكل الجملة","يشكّل الجملة كاملة"],["وضع التشكيل (ـَ)","احچي الكلمة وبعدها حركتها"]]}
+  ];
+  const esc2=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const body=SEC.map(sc=>`<section class="vhsec"><h4>${esc2(sc.t)}</h4>${sc.note?`<p class="vhsub">${esc2(sc.note)}</p>`:""}<table>${sc.rows.map(([a,b])=>`<tr data-s="${esc2(a+" "+b)}"><td>${esc2(a)}</td><td class="vhr" dir="ltr">${esc2(b)}</td></tr>`).join("")}</table></section>`).join("");
+  const H=`<div class="vhbox" role="dialog" aria-label="أوامر الصوت">
+    <div class="vhtop"><h3>📋 أوامر الصوت</h3><button type="button" class="vhx" id="vhClose">إغلاق ✕</button></div>
+    <input type="search" id="vhSearch" class="vhsearch" placeholder="ابحث عن أمر أو رمز… مثل: تقاطع، جذر، نقطتين">
+    <div class="vhnote">احچي الأمر لوحده وينفذ مباشرة. الكلام الباقي ينكتب كما هو. إذا ما فهم البرنامج الكلمة، اكتبها بالكيبورد أو استخدم لوحة الرموز من زر ∑ معادلة.<br>🤖 للكلام الرياضي المعقد، زر 🤖 بلوحة الصوت يحوّله لمعادلة مرتبة (يحتاج مفتاح Claude الخاص بك).</div>
+    ${body}
+    <p class="vhfoot" id="vhEmpty" hidden>ما لگيت أمر بهذا الاسم. جرّب كلمة ثانية.</p>
   </div>`;
   const ov=$("vhov");if(ov.parentNode!==document.body)document.body.append(ov);ov.innerHTML=H;ov.hidden=false;
   $("vhClose").onclick=()=>{ov.hidden=true};
   ov.onclick=e=>{if(e.target===ov)ov.hidden=true};
+  const q=$("vhSearch");
+  q.oninput=()=>{const w=VM.norm(q.value.trim());let any=false;
+    ov.querySelectorAll(".vhsec").forEach(sec=>{let shown=0;sec.querySelectorAll("tr").forEach(tr=>{const ok=!w||VM.norm(tr.dataset.s).includes(w);tr.hidden=!ok;if(ok)shown++});sec.hidden=!shown;any=any||shown>0});
+    $("vhEmpty").hidden=any};
+  setTimeout(()=>q.focus(),50);
 }
 function vHelp(){
   const k=vlangKey();const P=k==="ar"?["معادلة … ← مثال: «معادلة س تربيع زائد ٣ س يساوي صفر»","ابدأ معادلة … نهاية المعادلة ← للمعادلة الطويلة","أي جملة كلها رياضيات (مثل «س تربيع زائد 3») ← تصير معادلة وحدها","تقاطع ← ∩ ، اتحاد ← ∪ ، جزء من ← ⊂ ، ليس جزء من ← ⊄ ، ينتمي ← ∈ ، لا ينتمي ← ∉","أصغر من ← < ، أصغر من أو يساوي ← ≤ ، أكبر من ← > ، أكبر من أو يساوي ← ≥","قوس المجموعة … بحيث … سد قوس المجموعة ← {x : x > −5} ، قوس سالب ٨ فاصلة ١٥ سد قوس ← (−8, 15) ، قوس مربع ← [","افتح قوسين / اغلق قوسين ← ﴿ ﴾","رمز … ← مثال: «رمز باي» π، «رمز زاوية» ∠","فتحة / ضمة / كسرة / سكون / شدة / تنوين ← على آخر حرف","فتحة على الحرف الأول ← أو الثاني، الثالث، الأخير، قبل الأخير","شكل الكلمة / شكل الفرع ← تشكيل كامل بالذكاء الاصطناعي 🤖","وضع التشكيل ← تهجئة: «كاف فتحة تاء فتحة باء فتحة» = كَتَبَ","فاصلة ←  ،","نقطة ← .","نقطتين ← :","علامة استفهام ← ؟","علامة تعجب ← !","قوس مفتوح / قوس مغلق ← ( )","رقم واحد ← ١)  •  حرف ألف ← أ)  •  واحد شارحة ← ١)  •  اثنين شرطة ← ٢-","فراغ ← ____________","نقاط ← ..........","سطر جديد","سؤال جديد / أضف سؤال","فرع جديد / أضف فرع","انزل / اصعد ← للفرع اللي بعده أو قبله","روح للسؤال الثالث / الفرع الثاني","انزل على اسم المدرس ← وبعدها احچي الاسم","انزل على المادة / الصف / الوقت / الملاحظة / اسم المدرسة","امسح الكلمة / امسح النص / احذف السؤال","حرك المؤشر إلى الوسط / إلى الآخر / إلى البداية","حرك المؤشر تحت اسم فلان / بعد كلمة … / قبل كلمة …","امسح ← يمسح آخر جملة","وقف ← يوقف الإملاء"]:["equation … ← e.g. «equation x squared plus 3 x equals zero»","start equation … end equation","symbol … ← e.g. «symbol pi»","comma ← ,","period ← .","colon ← :","question mark ← ?","open / close bracket ← ( )","blank ← ..........","new line","new question","new item","delete that","stop"];
@@ -6286,6 +6298,7 @@ function vHelp(){
 $("bMic").onclick=()=>vOn?vStop():vStart();
 $("vstop").onclick=vStop;
 $("vhelp").onclick=vHelpSheet;
+$("bCmds").onclick=vHelpSheet;
 $("vtk").addEventListener("mousedown",e=>e.preventDefault());
 $("vtk").onclick=()=>{tkMode=!tkMode;tkPrevLetter=false;$("vtk").classList.toggle("on",tkMode);if(tkMode&&vEqMode){vEqMode=false;$("vmode").classList.remove("on")}
   $("vlive").textContent=tkMode?"وضع التشكيل: احچي الكلمة وبعدها حركتها، مثل «كتب فتحة»، أو تهجّى «كاف فتحة تاء فتحة باء فتحة»":"رجعت الكتابة العادية"};
