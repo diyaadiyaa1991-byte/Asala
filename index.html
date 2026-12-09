@@ -313,6 +313,24 @@ body.twin .page::before,#frameP{display:none}
   body.twin .cut{width:100%;margin:0;border-top:1px dashed #555}
 }
 </style>
+<style>
+/* branch answer space + voice commands sheet */
+.ansp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 2px;padding:4px 8px;border:1px dashed var(--accent);border-radius:8px;background:#f5f9fd;font-size:12px;color:var(--accent)}
+.ansp select{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--accent);padding:2px}
+.ansp .ansp-h{font-weight:700}
+.ansb.on{background:var(--accent);color:#fff}
+.vhov{position:fixed;inset:0;background:rgb(0 0 0/.5);z-index:60;display:grid;place-items:center;padding:10px}
+.vhov[hidden]{display:none}
+.vhbox{background:#fff;color:#1b1f24;width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:12px;padding:14px 16px;box-shadow:0 10px 40px rgb(0 0 0/.3);font-size:14px;line-height:1.7}
+.vhbox h3{margin:0 0 6px;font-size:17px;color:var(--accent)}
+.vhbox h4{margin:12px 0 4px;font-size:14px;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:2px}
+.vhbox table{width:100%;border-collapse:collapse;font-size:13px}
+.vhbox td{border-bottom:1px solid #eef0f3;padding:4px 6px;vertical-align:top}
+.vhbox td:first-child{width:46%;font-weight:700;color:#1b1f24}
+.vhbox code{direction:ltr;unicode-bidi:isolate;background:#f1f4f8;border-radius:4px;padding:0 4px;font-family:monospace}
+.vhbox .vhnote{background:#fff7e0;border-radius:8px;padding:6px 8px;margin:8px 0;font-size:13px}
+.vhbox .vhx{float:left;border:1px solid var(--line);background:#fff;color:#1b1f24;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px}
+</style>
 <style>/* ===================== teacher plans (الخطط) ===================== */
 #plApp{position:fixed;inset:0;z-index:35;background:#eef1f5;overflow:auto;-webkit-overflow-scrolling:touch;color:#111}
 #plApp[hidden]{display:none}
@@ -467,7 +485,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
     <span class="credit">إعداد وتصميم: ضياء محمد علي</span>
-    <span class="ver" id="ver">الإصدار 35</span>
+    <span class="ver" id="ver">الإصدار 36</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -642,7 +660,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button type="button" id="vmode" title="كل كلام يصير معادلة">∑ وضع المعادلات</button>
     <button type="button" id="vtk" title="الكلام يتهجّى حرف حرف ويه الحركات">ـَ وضع التشكيل</button>
     <button type="button" id="vai">🤖</button>
-    <button type="button" id="vhelp">الأوامر</button>
+    <button type="button" id="vhelp" title="كل أوامر الصوت">📋 الأوامر</button>
     <button type="button" id="vstop" class="r">■ إيقاف</button>
   </div>
   <div class="vlive" id="vlive">ابدأ بالكلام… الكلام ينكتب بمكان المؤشر</div>
@@ -651,6 +669,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <div class="vkbrow"><textarea id="vkbIn" rows="2" placeholder="اضغط مايك الكيبورد 🎤 واحچي هنا…"></textarea><button type="button" class="g" id="vkbGo">⏎ أدخل</button></div>
   </div>
   <div class="vcmds" id="vcmds" hidden></div>
+  <div class="vhov" id="vhov" hidden></div>
 </div>
 <div class="ov" id="aiOv" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="aiT" style="width:min(520px,100%)">
@@ -4502,6 +4521,7 @@ function autoLab(q,i){
   if(EN())return st==="num"?(k+1)+".":st==="none"?"":("abcdefghijklmnop"[k]||k+1)+")";
   return st==="num"?arNum(k+1)+"-":st==="none"?"":(AB[k]||k+1)+"/"}
 function defMarks(){return ""}
+const ABO=new Map(); // which branches have their answer panel open (kept while the page is open)
 function render(){
   const foot=document.querySelector(".foot");$("page").append(foot);
   document.querySelectorAll(".page.extra").forEach(p=>p.remove());
@@ -4547,9 +4567,10 @@ function render(){
         // only automatic labels of this question are recounted; labels typed by hand stay
         q.labs=q.labs||[];q.labs[ii]=null;save();render()},"x lstb");
       sb.title="ترقيم هذا الفرع وحده: أ ب ج ← ١ ٢ ٣ ← بدون";
-      r.append(l,editable(it,EN()?"Write here…":"اكتب الفرع هنا…","t",v=>q.items[ii]=v),sb,confirmBtn("×",()=>{q.items.splice(ii,1);q.labs&&q.labs.splice(ii,1);q.lst&&q.lst.splice(ii,1);save();render()}));
+      r.append(l,editable(it,EN()?"Write here…":"اكتب الفرع هنا…","t",v=>q.items[ii]=v),sb,abBtn(q,ii),confirmBtn("×",()=>{q.items.splice(ii,1);q.labs&&q.labs.splice(ii,1);q.lst&&q.lst.splice(ii,1);q.bans&&q.bans.splice(ii,1);save();render()}));
       its.append(r);
-      const A=ansOf(q);if(A.n)its.append(ansEl(A));
+      if(abOpen(q,ii)||(q.bans&&q.bans[ii]))its.append(ansPanel(q,ii));
+      const A=ansB(q,ii);if(A.n)its.append(ansEl(A));
     });
     {const A=ansOf(q);if(A.n&&!q.items.length)its.append(ansEl(A))}
     const ctl=document.createElement("div");ctl.className="ctl";
@@ -4605,6 +4626,27 @@ function ansOf(q){return q.ans?{n:+q.ans.n||0,blank:!!q.ans.blank,jw:!!q.ans.jw}
 const JW=()=>EN()?"Answer:":"الجواب:";
 function ansEl(a){const ls=document.createElement("div");ls.className="lines"+(a.jw?" jw":a.blank?" blank":"");
   for(let k=0;k<a.n;k++){const d=document.createElement("div");if(a.jw&&!k){const b=document.createElement("b");b.textContent=JW();d.append(b,document.createElement("i"))}ls.append(d)}return ls}
+/* answer space of one branch (optional): its own choice, otherwise the question's */
+function abOpen(q,ii){const s=ABO.get(q);return !!(s&&s.has(ii))}
+function ansB(q,ii){const b=q.bans&&q.bans[ii];return b?{n:+b.n||0,blank:!!b.blank,jw:!!b.jw}:ansOf(q)}
+function abBtn(q,ii){
+  const on=abOpen(q,ii)||!!(q.bans&&q.bans[ii]);
+  const b=mkBtn(on?"✍️ ✓":"✍️",()=>{let s=ABO.get(q);if(!s){s=new Set();ABO.set(q,s)}if(s.has(ii))s.delete(ii);else s.add(ii);render()},"x lstb"+(on?" on":""));
+  b.title="مكان إجابة لهذا الفرع وحده (اختياري)";return b}
+function ansPanel(q,ii){
+  const b=q.bans&&q.bans[ii];const A=ansB(q,ii);
+  const w=document.createElement("div");w.className="ansp";
+  const h=document.createElement("span");h.className="ansp-h";h.textContent="إجابة هذا الفرع:";
+  const n=document.createElement("select");
+  [["inh","نفس إجابة السؤال"],["0","بدون مكان إجابة"],["1","سطر"],["2","سطرين"],["3","3 أسطر"],["4","4 أسطر"],["5","5 أسطر"],["6","6 أسطر"],["8","8 أسطر"],["10","10 أسطر"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;n.append(o)});
+  n.value=b?String(A.n):"inh";
+  if(b&&n.value!==String(A.n)){const o=document.createElement("option");o.value=String(A.n);o.textContent=A.n+" أسطر";n.append(o);n.value=String(A.n)}
+  const k=document.createElement("select");
+  [["l","مسطّرة"],["j","«الجواب:» ونقاط"],["b","بدون تسطير"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;k.append(o)});
+  k.value=A.jw?"j":A.blank?"b":"l";
+  const set=()=>{q.bans=q.bans||[];q.bans[ii]=n.value==="inh"?null:{n:+n.value,blank:k.value==="b",jw:k.value==="j"};save();render()};
+  n.onchange=set;k.onchange=set;
+  w.append(h,n,k);return w}
 function pageStarts(){const s=[];data.qs.forEach((q,i)=>{if(i>0&&q.pb)s.push(i)});return s}
 function removePage(start){
   let end=data.qs.findIndex((q,i)=>i>start&&q.pb);if(end<0)end=data.qs.length;
@@ -5572,6 +5614,8 @@ function vInsert(text){
   try{const r=s.getRangeAt(0).cloneRange();r.setStart(el,0);before=r.toString()}catch(e){}
   const needSpace=!vNoSpace&&before&&!/[\s(\u200f﴿]$/.test(before)&&!/^[\s.,،؛:؟?!)﴾]/.test(text);vNoSpace=false;
   text=(needSpace?" ":"")+text;
+  // English words dictated inside Arabic text stay left-to-right, with their own punctuation
+  if(vlangKey()==="en"&&!EN())text=text.replace(/^(\s*)([\s\S]*?)(\s*)$/,(m,a,b,c)=>a+"\u2066"+b+"\u2069"+c);
   // words already after the cursor (when it was moved into the middle of a line) need a space too
   try{const r=s.getRangeAt(0).cloneRange();r.setEnd(el,el.childNodes.length);const after=r.toString();if(after&&/^[^\s.,،؛:؟?!)\u200f﴾]/.test(after)&&!/\s$/.test(text))text+=" "}catch(e){}
   document.execCommand("insertText",false,text);vLast=text.length;
@@ -6115,6 +6159,9 @@ function vHandle(raw){
   const nt=VM.norm(txt).replace(/[\u0651]/g,"");
   if(/^(شكل|شكلي|تشكيل) (الكلمه|هذه الكلمه|الكلمه الاخيره)$/.test(nt)){tkAuto("word");return}
   if(/^(شكل|شكلي|تشكيل) (الجمله|الفرع|السؤال|الكل|النص|كامل)$|^تشكيل تلقائي$/.test(nt)){tkAuto("all");return}
+  // «إنكليزي» / «عربي»: the words after it are recognised as English (or back to Arabic), inside the same text
+  if(/^(انكليزي|إنكليزي|انجليزي|إنجليزي|انكليزيه|english|inglizi)$/i.test(VM.norm(txt).replace(/[.،,!؟?]+$/,"").trim())||/^(english)$/i.test(txt.trim())){vSwitchLang("en-US","الكلام هسه بالإنكليزي. قول «عربي» حتى ترجع للعربي");return}
+  if(/^(عربي|عربيه|عربية|arabic)$/i.test(txt.replace(/[.،,!؟?]+$/,"").trim())){vSwitchLang("ar-IQ","رجعنا للعربي");return}
   if(tkMode&&VCMD[k].some(([re])=>re.test(txt))){const c=VCMD[k].find(([re])=>re.test(txt));vCommand(c[1]);$("vlive").textContent="✓ "+c[2];return}
   if(tkHandle(txt))return;
   if(vMathHandle(txt))return;
@@ -6183,6 +6230,53 @@ function vStart(){
   try{rec.start()}catch(e){}
 }
 function vStop(){vOn=false;vKbOn=false;$("vkb").hidden=true;clearTimeout(vKbT);$("dMic").classList.remove("on");$("dMic").textContent="🎤 احچي المعادلة";try{rec&&rec.stop()}catch(e){}$("bMic").classList.remove("on");$("bMic").textContent="🎤 إملاء صوتي";$("vpanel").hidden=true;$("vcmds").hidden=true}
+function vSwitchLang(code,msg){
+  const sel=$("vlang");sel.dataset.set=1;
+  if(sel.value!==code){sel.value=code;sel.dispatchEvent(new Event("change"))}
+  $("vlive").textContent="✓ "+msg;
+}
+function vHelpSheet(){
+  const rows=(list)=>list.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+  const H=`<div class="vhbox" role="dialog" aria-label="أوامر الصوت">
+    <button type="button" class="vhx" id="vhClose">إغلاق ✕</button>
+    <h3>📋 أوامر الصوت</h3>
+    <div class="vhnote">احچي الأمر لوحده، وينفذ مباشرة. الكلام الباقي ينكتب كما هو. إذا ما فهم أمر، اكتبه بالكيبورد.</div>
+    <h4>علامات الترقيم</h4>
+    <table>${rows([
+      ["نقطتين","<code>:</code>"],["فاصلة","<code>،</code>"],["فاصلة منقوطة","<code>؛</code>"],
+      ["نقطة (آخر الجملة)","<code>.</code>"],["علامة استفهام","<code>؟</code>"],["علامة تعجب","<code>!</code>"],
+      ["قوس مفتوح / قوس مغلق","<code>(</code> <code>)</code>"],["خط فراغ / فراغ","تنكتب ______ مسافة للإجابة"],["نقاط","تنكتب .........."]
+    ])}</table>
+    <h4>الأسطر والأسئلة والفروع</h4>
+    <table>${rows([
+      ["سطر جديد","ينزل سطر"],["سؤال جديد / اضف سؤال","يضيف سؤال جديد"],["فرع جديد / اضف فرع","يضيف فرع للسؤال"],
+      ["امسح","يمسح آخر جملة"],["امسح الكلمه","يمسح آخر كلمة"],["انزل / اصعد","ينتقل للحقل اللي بعده أو اللي قبله"],
+      ["وقف","يوقف الإملاء"]
+    ])}</table>
+    <h4>الكتابة بالعربي والإنكليزي</h4>
+    <table>${rows([
+      ["إنكليزي","الكلام اللي بعدها ينكتب بالإنكليزي"],["عربي","يرجع للعربي"],
+      ["الكيبورد الإنكليزي","تكتب بيه مباشرة، وينكتب بجنب العربي بدون مشكلة"]
+    ])}</table>
+    <h4>الأرقام والحروف</h4>
+    <table>${rows([
+      ["رقم واحد","١)"],["رقم اثنين نقطتين","٢:"],["حرف ألف","أ)"],["حرف باء شرطة","ب-"],["فراغ","____________"]
+    ])}</table>
+    <h4>المعادلات والرموز</h4>
+    <table>${rows([
+      ["وضع المعادلات (∑)","كل جملة تحچيها تصير معادلة"],["معادلة … (مثال: معادلة س تربيع زائد ٣ س يساوي صفر)","تنكتب معادلة"],
+      ["تقاطع / اتحاد / جزء من / ينتمي","∩ ∪ ⊂ ∈"],["أصغر من / أكبر من / أصغر من أو يساوي","&lt; &gt; ≤"],
+      ["جذر / على / أس / تكامل","تنكتب بالشكل الرياضي"]
+    ])}</table>
+    <h4>التشكيل</h4>
+    <table>${rows([
+      ["شكل الكلمه","يشكّل الكلمة اللي قبل المؤشر"],["شكل الجمله","يشكّل الجملة كاملة"],["وضع التشكيل (ـَ)","احچي الكلمة وبعدها حركتها"]
+    ])}</table>
+  </div>`;
+  const ov=$("vhov");if(ov.parentNode!==document.body)document.body.append(ov);ov.innerHTML=H;ov.hidden=false;
+  $("vhClose").onclick=()=>{ov.hidden=true};
+  ov.onclick=e=>{if(e.target===ov)ov.hidden=true};
+}
 function vHelp(){
   const k=vlangKey();const P=k==="ar"?["معادلة … ← مثال: «معادلة س تربيع زائد ٣ س يساوي صفر»","ابدأ معادلة … نهاية المعادلة ← للمعادلة الطويلة","أي جملة كلها رياضيات (مثل «س تربيع زائد 3») ← تصير معادلة وحدها","تقاطع ← ∩ ، اتحاد ← ∪ ، جزء من ← ⊂ ، ليس جزء من ← ⊄ ، ينتمي ← ∈ ، لا ينتمي ← ∉","أصغر من ← < ، أصغر من أو يساوي ← ≤ ، أكبر من ← > ، أكبر من أو يساوي ← ≥","قوس المجموعة … بحيث … سد قوس المجموعة ← {x : x > −5} ، قوس سالب ٨ فاصلة ١٥ سد قوس ← (−8, 15) ، قوس مربع ← [","افتح قوسين / اغلق قوسين ← ﴿ ﴾","رمز … ← مثال: «رمز باي» π، «رمز زاوية» ∠","فتحة / ضمة / كسرة / سكون / شدة / تنوين ← على آخر حرف","فتحة على الحرف الأول ← أو الثاني، الثالث، الأخير، قبل الأخير","شكل الكلمة / شكل الفرع ← تشكيل كامل بالذكاء الاصطناعي 🤖","وضع التشكيل ← تهجئة: «كاف فتحة تاء فتحة باء فتحة» = كَتَبَ","فاصلة ←  ،","نقطة ← .","نقطتين ← :","علامة استفهام ← ؟","علامة تعجب ← !","قوس مفتوح / قوس مغلق ← ( )","رقم واحد ← ١)  •  حرف ألف ← أ)  •  واحد شارحة ← ١)  •  اثنين شرطة ← ٢-","فراغ ← ____________","نقاط ← ..........","سطر جديد","سؤال جديد / أضف سؤال","فرع جديد / أضف فرع","انزل / اصعد ← للفرع اللي بعده أو قبله","روح للسؤال الثالث / الفرع الثاني","انزل على اسم المدرس ← وبعدها احچي الاسم","انزل على المادة / الصف / الوقت / الملاحظة / اسم المدرسة","امسح الكلمة / امسح النص / احذف السؤال","حرك المؤشر إلى الوسط / إلى الآخر / إلى البداية","حرك المؤشر تحت اسم فلان / بعد كلمة … / قبل كلمة …","امسح ← يمسح آخر جملة","وقف ← يوقف الإملاء"]:["equation … ← e.g. «equation x squared plus 3 x equals zero»","start equation … end equation","symbol … ← e.g. «symbol pi»","comma ← ,","period ← .","colon ← :","question mark ← ?","open / close bracket ← ( )","blank ← ..........","new line","new question","new item","delete that","stop"];
   $("vcmds").innerHTML="";P.forEach((x,i)=>{const b=document.createElement("b");b.textContent=x.split(" ← ")[0];$("vcmds").append(b);if(x.includes(" ← "))$("vcmds").append(" ← "+x.split(" ← ")[1]);if(i<P.length-1)$("vcmds").append("  •  ")});
@@ -6191,7 +6285,7 @@ function vHelp(){
 ["bMic","vstop","vhelp","vlang"].forEach(id=>$(id).addEventListener("mousedown",e=>{if(id!=="vlang")e.preventDefault()}));
 $("bMic").onclick=()=>vOn?vStop():vStart();
 $("vstop").onclick=vStop;
-$("vhelp").onclick=vHelp;
+$("vhelp").onclick=vHelpSheet;
 $("vtk").addEventListener("mousedown",e=>e.preventDefault());
 $("vtk").onclick=()=>{tkMode=!tkMode;tkPrevLetter=false;$("vtk").classList.toggle("on",tkMode);if(tkMode&&vEqMode){vEqMode=false;$("vmode").classList.remove("on")}
   $("vlive").textContent=tkMode?"وضع التشكيل: احچي الكلمة وبعدها حركتها، مثل «كتب فتحة»، أو تهجّى «كاف فتحة تاء فتحة باء فتحة»":"رجعت الكتابة العادية"};
@@ -6845,7 +6939,7 @@ async function buildDocx(){
   data.qs.forEach((q,qi)=>{
     const AN=ansOf(q),L=AN.n;
     let ansK=0;
-    const ansRow=()=>{const first=AN.jw&&ansK++%L===0;return cell(C1,para(""))+cell(C2+C3+C4,para(first?tRun(JW(),{...BODY,b:true}):"",{line:240,before:220,bdr:AN.blank?"":'<w:pBdr><w:bottom w:val="dotted" w:sz="6" w:space="1" w:color="999999"/></w:pBdr>'}),{span:3})};
+    const ansRow=(A,k)=>{const first=A.jw&&k===0;return cell(C1,para(""))+cell(C2+C3+C4,para(first?tRun(JW(),{...BODY,b:true}):"",{line:240,before:220,bdr:A.blank?"":'<w:pBdr><w:bottom w:val="dotted" w:sz="6" w:space="1" w:color="999999"/></w:pBdr>'}),{span:3})};
     if(q.pb&&qi>0)body+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
     const rows=[];
     const num=q.num!=null?q.num:qNum(qi);
@@ -6857,9 +6951,9 @@ async function buildDocx(){
       const lab=(q.labs&&q.labs[ii]!=null)?q.labs[ii]:autoLab(q,ii);
       rows.push(cell(C1,para(""))+cell(C2,para(tRun(lab,{...BODY,b:true}),{jc:JC.start,before:60,line:360}))+
         cell(C3+C4,blocks("",it,BODY,ctxFor(150),{jc:JC.start,before:60,line:360},C3+C4-60),{span:2}));
-      for(let k=0;k<L;k++)rows.push(ansRow());
+      const BA=ansB(q,ii);for(let k=0;k<BA.n;k++)rows.push(ansRow(BA,k));
     });
-    if(!q.items.length)for(let k=0;k<L;k++)rows.push(ansRow());
+    if(!q.items.length)for(let k=0;k<L;k++)rows.push(ansRow(AN,k));
     body+=table([C1,C2,C3,C4],rows);
   });
 
