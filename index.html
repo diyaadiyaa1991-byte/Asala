@@ -492,7 +492,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
     <span class="credit">إعداد وتصميم: ضياء محمد علي</span>
-    <span class="ver" id="ver">الإصدار 37</span>
+    <span class="ver" id="ver">الإصدار 38</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -5874,7 +5874,7 @@ function vShowEq(prefix,tex){const v=$("vlive");v.innerHTML="";const p=document.
     b.addEventListener("mousedown",e=>e.preventDefault());const eq=vEqEl;b.onclick=()=>{if(document.body.contains(eq))openDlg(eq.dataset.chem?"chem":"math",eq)};v.append(b)}}
 
 const V_ANDROID=/Android/i.test(navigator.userAgent);
-let vSess="",vPrev="",vPrevAt=0,vEqMode=false;
+let vBrM=null;let vSess="",vPrev="",vPrevAt=0,vEqMode=false;
 /* Android Chrome repeats words: it sends the whole phrase again and again. Keep only what is new. */
 function vFinal(raw){
   let txt=(raw||"").trim();if(!txt)return;
@@ -5906,6 +5906,14 @@ function vMathHandle(txt){
   if(/^(معادلة جديدة|معادله جديده|new equation)$/i.test(t)){vEqOpen=false;$("vlive").textContent="✓ المعادلة الجاية تبدي من جديد";return true}
   const sym=/^(رمز|علامة|symbol)\s+(.+)$/i.exec(t);
   if(sym&&VSYM[sym[2].trim().toLowerCase()]){const ch=VSYM[sym[2].trim().toLowerCase()];vInsert(ch);$("vlive").textContent="✓ "+ch;return true}
+  if(vBrM!==null){
+    if(/^(اغلق القوس|اغلق قوس|سد القوس|سد قوس|غلق قوس|قوس مغلق)$/.test(t)){const inner=vBrM.join(" ");vBrM=null;vEqOpen=false;vEqAdd("قوس "+inner+" سد قوس");return true}
+    if(/^(الغاء|إلغاء|الغ|cancel)$/i.test(t)){vBrM=null;$("vlive").textContent="✓ انلغى القوس";return true}
+    vBrM.push(t);vShowEq("قوس مفتوح… قل «سد قوس» للإغلاق:",VM.toTex("قوس "+vBrM.join(" ")));return true;
+  }
+  // in plain text a bracket word is handled by the text path (a pair with the cursor inside)
+  if(!vEqMode&&/^(افتح القوس|افتح قوس|فتح القوس|فتح قوس|قوس مفتوح|اغلق القوس|اغلق قوس|سد القوس|سد قوس|غلق قوس|قوس مغلق)$/.test(t))return false;
+  if(vEqMode&&/^(افتح القوس|افتح قوس|فتح القوس|فتح قوس|قوس مفتوح)$/.test(t)){vBrM=[];vShowEq("قوس مفتوح: احچي اللي داخله، وقل «سد قوس»","");return true}
   if(vEqMode||vLooksMath(t)){vEqAdd(vPullPrev(t));return true}
   if(VDIAC[t]){vPlace();document.execCommand("insertText",false,VDIAC[t]);lastRange=getSelection().getRangeAt(0).cloneRange();vLast=1;vNoSpace=true;$("vlive").textContent="✓ "+t;return true}
   return false;
@@ -6160,6 +6168,23 @@ function vNav(txt){
   }
   return false;
 }
+const BRSPLIT=/\s*(افتح القوس|افتح قوس|فتح القوس|فتح قوس|قوس مفتوح|اغلق القوس|اغلق قوس|سد القوس|سد قوس|غلق قوس|قوس مغلق)\s*/;
+const BRO_RE=/^(افتح القوس|افتح قوس|فتح القوس|فتح قوس|قوس مفتوح)$/;
+const BRC_RE=/^(اغلق القوس|اغلق قوس|سد القوس|سد قوس|غلق قوس|قوس مغلق)$/;
+let vBrT=0;
+/* move the caret one character inside the current text (negative = left); keeps it where the next words go */
+function vCaretStep(d){
+  const s=getSelection();if(!s.rangeCount)return;const r=s.getRangeAt(0);
+  let n=r.startContainer,o=r.startOffset;
+  if(n.nodeType!==3){const t=n.childNodes[o-(d<0?1:0)];if(t&&t.nodeType===3){n=t;o=d<0?t.length:0}else return}
+  const no=Math.max(0,Math.min(n.length,o+d));
+  const rr=document.createRange();rr.setStart(n,no);rr.collapse(true);s.removeAllRanges();s.addRange(rr);lastRange=rr.cloneRange();
+}
+function vBrOpen(){vInsert("()");vCaretStep(-1);vBrT++;$("vlive").textContent="✓ قوس مفتوح: احچي اللي داخله، وقل «سد قوس»"}
+function vBrClose(){
+  if(vBrT>0){vCaretStep(1);vBrT--;$("vlive").textContent="✓ طلعنا من القوس";return}
+  vInsert(")");
+}
 function vHandle(raw){
   const k=vlangKey();let txt=raw.trim();if(!txt)return;
   if(!$("ov").hidden&&dlgMode!=="chem"){dlgSpeech(txt);return}
@@ -6177,6 +6202,12 @@ function vHandle(raw){
   if(cmd){vCommand(cmd[1]);$("vlive").textContent="✓ "+cmd[2];return}
   // trailing command after dictated words, e.g. "... سطر جديد"
   for(const [re,act] of VCMD[k]){const src=re.source.replace(/^\^\(|\)\$$/g,"");const m=new RegExp("\\s("+src+")$",k==="en"?"i":"").exec(txt);if(m&&act!=="stop"){const head=txt.slice(0,m.index);vHandle(head);vCommand(act);return}}
+  // brackets in Arabic text: «افتح قوس» makes ( ) with the cursor inside, «سد قوس» jumps out of it
+  if(k==="ar"&&!EN()&&BRSPLIT.test(txt)){
+    for(const part of txt.split(BRSPLIT)){const x=(part||"").trim();if(!x)continue;
+      if(BRO_RE.test(x))vBrOpen();else if(BRC_RE.test(x))vBrClose();else vHandle(x)}
+    return;
+  }
   txt=vNumMarks(txt,k);
   VPUNCT[k].forEach(([re,rep])=>{txt=txt.replace(re,rep)});
   txt=txt.replace(/\s+([،.,؛:؟?!)])/g,"$1").replace(/\s{2,}/g," ").trim();
@@ -6604,7 +6635,7 @@ async function buildPdf(){
         const c=await shot(pg);
         const pr=pg.getBoundingClientRect();
         // block boundaries so a page never cuts through a question
-        const blocks=[...pg.querySelectorAll("#kl,.q,.foot,.qnote,.lb")].filter(e=>e.offsetParent&&!e.closest("[hidden]")).map(e=>{const r=e.getBoundingClientRect();return [r.top-pr.top,r.bottom-pr.top]});
+        const blocks=[...pg.querySelectorAll("#kl,.q,.it,.lines,.foot,.qnote,.lb")].filter(e=>e.offsetParent&&!e.closest("[hidden]")).map(e=>{const r=e.getBoundingClientRect();return [r.top-pr.top,r.bottom-pr.top]});
         const padTop=parseFloat(getComputedStyle(pg).paddingTop)||0;
         const endPx=blocks.length?Math.max(...blocks.map(b=>b[1])):pg.offsetHeight;
         const lim=usable*PX;let start=blocks.length?Math.min(...blocks.map(b=>b[0])):padTop;
