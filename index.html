@@ -352,21 +352,6 @@ body.twin .page::before,#frameP{display:none}
 .cntpanel b{color:var(--accent)}
 @media print{.cntbtn,.cntpanel{display:none!important}}
 </style>
-<style>/* question bank panel on the right (saved on this device) */
-.qbbtn{position:fixed;right:6px;top:28%;z-index:45;padding:8px 6px;border-radius:12px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-size:13px;font-weight:700;box-shadow:0 2px 10px rgb(0 0 0/.2);cursor:pointer;writing-mode:vertical-rl}
-.qbpanel{position:fixed;top:0;right:0;bottom:0;width:min(330px,92vw);z-index:70;background:#fff;color:#1b1f24;border-left:1px solid var(--line);box-shadow:-6px 0 24px rgb(0 0 0/.25);display:flex;flex-direction:column;font-size:14px}
-.qbpanel[hidden]{display:none}
-.qbhead{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-weight:700;color:var(--accent)}
-.qbnew{padding:10px 12px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line)}
-.qbnew textarea{font:inherit;font-size:14px;min-height:64px;border:1px solid var(--line);border-radius:8px;padding:6px;resize:vertical}
-.qbnew button,.qbitem button{font:inherit;font-size:13px;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:7px;padding:4px 8px;cursor:pointer}
-.qbnew button.pri{background:var(--accent);color:#fff}
-.qblist{flex:1;overflow:auto;padding:8px 12px}
-.qbitem{border:1px solid #e3e8ef;border-radius:9px;padding:8px;margin-bottom:8px;white-space:pre-wrap;line-height:1.7}
-.qbitem .qbacts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
-.qbnote{font-size:12px;color:var(--muted);padding:8px 12px;border-top:1px solid var(--line)}
-@media print{.qbbtn,.qbpanel{display:none!important}}
-</style>
 <style>/* ===================== teacher plans (الخطط) ===================== */
 #plApp{position:fixed;inset:0;z-index:35;background:#eef1f5;overflow:auto;-webkit-overflow-scrolling:touch;color:#111}
 #plApp[hidden]{display:none}
@@ -523,7 +508,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
     <span class="credit">إعداد وتصميم: ضياء محمد علي</span>
-    <span class="ver" id="ver">الإصدار 41</span>
+    <span class="ver" id="ver">الإصدار 40</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -713,13 +698,6 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
   <div><span>عدد الفروع</span><b id="cB">0</b></div>
   <div><span>مجموع الدرجات</span><b id="cM">0</b></div>
   <div><span>أسئلة بدون درجات</span><b id="cNo">0</b></div>
-</div>
-<button type="button" class="qbbtn" id="qbBtn" title="بنك الأسئلة">📝 بنك الأسئلة</button>
-<div class="qbpanel" id="qbPanel" hidden>
-  <div class="qbhead"><span>📝 بنك الأسئلة</span><button type="button" class="qbclose" id="qbClose">إغلاق ✕</button></div>
-  <div class="qbnew"><textarea id="qbText" placeholder="اكتب السؤال هنا…"></textarea><button type="button" class="pri" id="qbAdd">➕ أضيف للبنك</button></div>
-  <div class="qblist" id="qbList"></div>
-  <div class="qbnote">الأسئلة تنحفظ بهذا الجهاز والمتصفح فقط. «إدراج» يضيفها كسؤال جديد بالورقة.</div>
 </div>
 <div class="vhov" id="vhov" hidden></div>
 <div class="vhov" id="qrov" hidden></div>
@@ -6380,39 +6358,6 @@ function cntUpdate(){
   const orig=render;
   render=function(){const r=orig.apply(this,arguments);try{cntUpdate()}catch(e){}return r};
   cntUpdate();
-})();
-/* ---------- question bank (per device, localStorage) ---------- */
-const QB_KEY="asala-qbank";
-function qbRead(){try{return JSON.parse(localStorage.getItem(QB_KEY)||"[]")||[]}catch(e){return []}}
-function qbWrite(a){try{localStorage.setItem(QB_KEY,JSON.stringify(a))}catch(e){}}
-function qbRender(){
-  const list=document.getElementById("qbList");if(!list)return;
-  const a=qbRead();list.innerHTML="";
-  if(!a.length){const e=document.createElement("p");e.style.color="var(--muted)";e.textContent="ما كو أسئلة بعد. اكتب سؤال فوك واضغط «أضيف للبنك».";list.append(e);return}
-  a.forEach((it,i)=>{
-    const d=document.createElement("div");d.className="qbitem";
-    const t=document.createElement("div");t.textContent=it.t;d.append(t);
-    const acts=document.createElement("div");acts.className="qbacts";
-    const ins=document.createElement("button");ins.type="button";ins.textContent="➕ إدراج كسؤال";
-    ins.onclick=()=>{data.qs.push({t:it.t,m:"",items:[],st:"ab",labs:[],lst:[]});save();render();toast("انضاف السؤال بالورقة")};
-    const ed=document.createElement("button");ed.type="button";ed.textContent="✏️ تعديل";
-    ed.onclick=()=>{const v=prompt("عدّل السؤال:",it.t);if(v!=null&&v.trim()){const b=qbRead();b[i].t=v.trim();qbWrite(b);qbRender()}};
-    const del=document.createElement("button");del.type="button";del.textContent="🗑 حذف";
-    del.onclick=()=>{if(confirm("تحذف هذا السؤال من البنك؟")){const b=qbRead();b.splice(i,1);qbWrite(b);qbRender()}};
-    acts.append(ins,ed,del);d.append(acts);list.append(d);
-  });
-}
-(function(){
-  const bt=document.getElementById("qbBtn"),pn=document.getElementById("qbPanel");
-  if(!bt||!pn)return;
-  document.body.append(bt,pn);
-  bt.onclick=()=>{pn.hidden=!pn.hidden;qbRender();if(!pn.hidden)setTimeout(()=>document.getElementById("qbText").focus(),50)};
-  document.getElementById("qbClose").onclick=()=>{pn.hidden=true};
-  document.getElementById("qbAdd").onclick=()=>{
-    const ta=document.getElementById("qbText");const v=ta.value.trim();if(!v)return;
-    const a=qbRead();a.push({t:v,ts:Date.now()});qbWrite(a);ta.value="";qbRender();
-  };
-  qbRender();
 })();
 function vHelpSheet(){
   const SEC=[
