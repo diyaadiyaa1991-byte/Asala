@@ -31,6 +31,7 @@ button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--acc
 .topband .byline{font-size:24px;font-weight:800;color:#f0b429;line-height:1.5}
 .topband .byline b{color:#fff;font-size:28px}
 @media print{.topband{display:none!important}}
+.foot.nt span[data-k="f2"]{display:none!important}
 @media print{#qs .ansp,#qs .lstb,#qs .ansb,#qs .x,#qs .add,#qs .pbreak,#qs .ctl,#qs button,#qs select{display:none!important}}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
 button.plans{background:linear-gradient(135deg,#f0b429,#f7d06b);color:#111;font-weight:800}
@@ -520,11 +521,12 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="g uhide" id="bLetter" hidden>📜 كتاب رسمي</button>
     <button id="bKl">🏷️ إخفاء الكليشة</button>
     <button id="bKlType">🧾 كليشة شهرية</button>
+    <button id="bTch">👤 اسم المدرس: ظاهر</button>
     <button id="bHide">🙈 إخفاء الأدوات</button>
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 43</span>
+    <span class="ver" id="ver">الإصدار 44</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -4683,10 +4685,12 @@ function klType(){return data.khType==="monthly"?"monthly":"official"}
   document.querySelectorAll("#klm [data-m]").forEach(e=>{e.addEventListener("input",()=>{K()[e.dataset.m]=e.textContent.trim();save()})});
   const g=document.getElementById("kmGrade");
   if(g)g.addEventListener("input",ev=>{const td=ev.target.closest("td[data-mk]");if(!td)return;const i=+td.dataset.mk;K().marks[i]=td.textContent.trim();save();kmTotal()});
+  const bt0=document.getElementById("bTch");
+  if(bt0)bt0.onclick=()=>{data.noTeacher=!data.noTeacher;save();drawKl();toast(data.noTeacher?"اسم المدرس انخفى من الورقة":"اسم المدرس ظاهر بالورقة")};
   const bt=document.getElementById("bKlType");
   if(bt)bt.onclick=()=>{data.khType=klType()==="monthly"?"official":"monthly";save();drawKl();toast(klType()==="monthly"?"صارت الكليشة شهرية":"رجعت الكليشة الرسمية")};
 })();
-function drawKl(){$("kl").hidden=!!data.noHead;const M=klType()==="monthly";$("kl").classList.toggle("mon",M);$("klm").hidden=!M;if($("bKlType"))$("bKlType").textContent=M?"🧾 رجوع للكليشة الرسمية":"🧾 كليشة شهرية";try{kmRender()}catch(e){};if(data.mode!=="letter")$("bKl").textContent=data.noHead?"🏷️ إظهار الكليشة":"🏷️ إخفاء الكليشة";try{syncTwin();pageMarks()}catch(e){}}
+function drawKl(){$("kl").hidden=!!data.noHead;try{const ft=document.querySelector("#qs ~ .foot, .foot");const T=!!data.noTeacher;document.querySelectorAll(".foot").forEach(f=>f.classList.toggle("nt",T));if($("bTch"))$("bTch").textContent=T?"👤 اسم المدرس: مخفي":"👤 اسم المدرس: ظاهر"}catch(e){};const M=klType()==="monthly";$("kl").classList.toggle("mon",M);$("klm").hidden=!M;if($("bKlType"))$("bKlType").textContent=M?"🧾 رجوع للكليشة الرسمية":"🧾 كليشة شهرية";try{kmRender()}catch(e){};if(data.mode!=="letter")$("bKl").textContent=data.noHead?"🏷️ إظهار الكليشة":"🏷️ إخفاء الكليشة";try{syncTwin();pageMarks()}catch(e){}}
 $("bKl").onclick=()=>{if(data.mode==="letter"){const L=data.letter;L.hide=L.hide||{};L.hide.head=!L.hide.head;save();drawLetterBlocks();toast(L.hide.head?"انشالت كليشة الكتاب، تضغط نفس الزر وترجع":"رجعت كليشة الكتاب");return}data.noHead=!data.noHead;save();drawKl();toast(data.noHead?"انشالت الكليشة، تضغط نفس الزر وترجع":"رجعت الكليشة")};
 drawKl();
 (function(){const r0=render;render=function(){const r=r0.apply(this,arguments);try{drawKl()}catch(e){}return r}})();
