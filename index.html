@@ -31,6 +31,7 @@ button:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--acc
 .topband .byline{font-size:24px;font-weight:800;color:#f0b429;line-height:1.5}
 .topband .byline b{color:#fff;font-size:28px}
 @media print{.topband{display:none!important}}
+@media print{#qs .ansp,#qs .lstb,#qs .ansb,#qs .x,#qs .add,#qs .pbreak,#qs .ctl,#qs button,#qs select{display:none!important}}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
 button.plans{background:linear-gradient(135deg,#f0b429,#f7d06b);color:#111;font-weight:800}
 .tabs button{background:#33475b;font-size:13px;padding:5px 10px}
@@ -523,7 +524,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 42</span>
+    <span class="ver" id="ver">الإصدار 43</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6683,7 +6684,7 @@ function foStyles(){
 async function shotFO(el,scale){
   const w=Math.ceil(el.offsetWidth),h=Math.ceil(Math.max(el.scrollHeight,el.offsetHeight,el.getBoundingClientRect().height));
   const clone=el.cloneNode(true);
-  clone.querySelectorAll(".pbreak,.pghead,.ctl,.x,.add").forEach(n=>n.remove());
+  clone.querySelectorAll(".pbreak,.pghead,.ctl,.x,.add,.ansp,.lstb,.ansb").forEach(n=>n.remove());
   clone.querySelectorAll("[contenteditable]").forEach(n=>n.removeAttribute("contenteditable"));
   clone.style.zoom="1";clone.style.margin="0";
   const live=document.styleSheets;foCss=null; // margins/frames/sizes may have changed since the last PDF
