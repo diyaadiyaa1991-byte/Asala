@@ -348,6 +348,21 @@ body.twin .page::before,#frameP{display:none}
 .qrrow label{display:flex;gap:6px;align-items:center;font-size:13px;flex:1}.qrbtn{font:inherit;font-size:14px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
 .qrprev{font-family:"QuranAmiri","Amiri",serif;font-size:22px;line-height:2.3;direction:rtl;text-align:justify;background:#fffdf6;border:1px solid #e6dcc0;border-radius:10px;padding:12px 14px;min-height:90px;margin:6px 0}
 </style>
+<style>/* monthly header option: compact lines and a grade table, so there is room for questions */
+#kl.mon .head,#kl.mon .name,#kl.mon #nameRow,#kl.mon #nameAdd,#kl.mon #noteRow,#kl.mon #noteAdd{display:none!important}
+#kl.mon hr.dbl{margin:3px 0 4px}
+.klm{font-size:13px;line-height:1.45;margin:0 0 2px}
+.klm[hidden]{display:none}
+.klm-title{text-align:center;font-weight:800;font-size:15px;margin-bottom:2px}
+.klm-title select{font:inherit;font-weight:800;border:0;border-bottom:1px dotted #333;background:transparent;color:inherit}
+.klm-row{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;margin:1px 0}
+.kmf{display:inline-block;min-width:120px;border-bottom:1px dotted #555;padding:0 4px;outline:none}
+.kmf.sh{min-width:70px}
+.kmf.yr{min-width:90px;border-bottom:0}
+.klm-grade{width:100%;border-collapse:collapse;margin-top:3px;font-size:12px;text-align:center}
+.klm-grade th,.klm-grade td{border:1px solid #333;padding:1px 4px;min-width:30px}
+.klm-grade td[contenteditable]{font-weight:700;outline:none}
+</style>
 <style>/* ===================== teacher plans (الخطط) ===================== */
 #plApp{position:fixed;inset:0;z-index:35;background:#eef1f5;overflow:auto;-webkit-overflow-scrolling:touch;color:#111}
 #plApp[hidden]{display:none}
@@ -503,11 +518,12 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="g" id="bLang">🔤 ورقة إنكليزي</button>
     <button class="g uhide" id="bLetter" hidden>📜 كتاب رسمي</button>
     <button id="bKl">🏷️ إخفاء الكليشة</button>
+    <button id="bKlType">🧾 كليشة شهرية</button>
     <button id="bHide">🙈 إخفاء الأدوات</button>
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 39</span>
+    <span class="ver" id="ver">الإصدار 42</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -541,6 +557,11 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
 <div class="sheet">
 <div class="page" id="page">
   <div id="kl">
+  <div class="klm" id="klm" hidden>
+    <div class="klm-title">امتحان <select id="kmMonth"><option value="الأول">الشهر الأول</option><option value="الثاني">الشهر الثاني</option></select> <span class="kmf yr" contenteditable data-m="yr" data-ph="2026/2027"></span></div>
+    <div class="klm-row"><span>اسم الطالبة / الطالب:</span><span class="kmf" contenteditable data-m="name" data-ph="................................"></span><span>الشعبة:</span><span class="kmf sh" contenteditable data-m="sec" data-ph="......"></span></div>
+    <table class="klm-grade" id="kmGrade"></table>
+  </div>
   <div class="head">
     <div class="h1row">
       <div class="logo empty" id="logo" title="اضغط لإضافة شعار">شعار</div>
@@ -4638,9 +4659,36 @@ $("qnAdd").onclick=()=>{data.qnOn=true;if(!data.qnote)data.qnote=EN()?"Note: Ans
   el.focus();const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);toast("اكتب ملاحظتك، أو خليها مثل ما هي")};
 $("qnDel").onclick=()=>{const b=$("qnDel");if(!b.dataset.c){b.dataset.c=1;b.textContent="تأكيد؟";setTimeout(()=>{b.textContent="×";delete b.dataset.c},2500);return}
   delete b.dataset.c;b.textContent="×";data.qnOn=false;save();drawName()};
-function drawKl(){$("kl").hidden=!!data.noHead;if(data.mode!=="letter")$("bKl").textContent=data.noHead?"🏷️ إظهار الكليشة":"🏷️ إخفاء الكليشة";try{syncTwin();pageMarks()}catch(e){}}
+/* ---------- monthly header (كليشة شهرية) ---------- */
+function kmData(){data.kmon=data.kmon||{month:"الأول",yr:"",name:"",sec:"",marks:[]};data.kmon.marks=data.kmon.marks||[];return data.kmon}
+function qMarks(q){const m=String(q.m||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));const n=m.match(/\d+(\.\d+)?/);return n?n[0]:""}
+function kmTotal(){const K=kmData(),qs=data.qs||[];let t=0;qs.forEach((q,i)=>{const v=(K.marks[i]!=null&&K.marks[i]!=="")?K.marks[i]:qMarks(q);t+=parseFloat(v)||0});const el=document.getElementById("kmTot");if(el)el.textContent=t}
+function kmRender(){
+  const K=kmData(),g=document.getElementById("kmGrade");if(!g)return;
+  const ms=document.getElementById("kmMonth");if(ms&&document.activeElement!==ms)ms.value=K.month||"الأول";
+  document.querySelectorAll("#klm [data-m]").forEach(e=>{if(document.activeElement!==e)e.textContent=K[e.dataset.m]||""});
+  const qs=data.qs||[];
+  let h='<tr><th>السؤال</th>',r='<tr><th>الدرجة</th>';
+  qs.forEach((q,i)=>{const v=(K.marks[i]!=null&&K.marks[i]!=="")?K.marks[i]:qMarks(q);h+=`<th>س${arNum(i+1)}</th>`;r+=`<td contenteditable data-mk="${i}">${v}</td>`});
+  h+='<th>المجموع</th>';r+='<td id="kmTot"></td>';
+  g.innerHTML=(qs.length?h+'</tr>'+r+'</tr>':'<tr><td>أضف أسئلة وتظهر درجاتها هنا</td></tr>');
+  kmTotal();
+}
+function klType(){return data.khType==="monthly"?"monthly":"official"}
+(function(){
+  const K=()=>kmData();
+  const ms=document.getElementById("kmMonth");
+  if(ms)ms.onchange=()=>{K().month=ms.value;save()};
+  document.querySelectorAll("#klm [data-m]").forEach(e=>{e.addEventListener("input",()=>{K()[e.dataset.m]=e.textContent.trim();save()})});
+  const g=document.getElementById("kmGrade");
+  if(g)g.addEventListener("input",ev=>{const td=ev.target.closest("td[data-mk]");if(!td)return;const i=+td.dataset.mk;K().marks[i]=td.textContent.trim();save();kmTotal()});
+  const bt=document.getElementById("bKlType");
+  if(bt)bt.onclick=()=>{data.khType=klType()==="monthly"?"official":"monthly";save();drawKl();toast(klType()==="monthly"?"صارت الكليشة شهرية":"رجعت الكليشة الرسمية")};
+})();
+function drawKl(){$("kl").hidden=!!data.noHead;const M=klType()==="monthly";$("kl").classList.toggle("mon",M);$("klm").hidden=!M;if($("bKlType"))$("bKlType").textContent=M?"🧾 رجوع للكليشة الرسمية":"🧾 كليشة شهرية";try{kmRender()}catch(e){};if(data.mode!=="letter")$("bKl").textContent=data.noHead?"🏷️ إظهار الكليشة":"🏷️ إخفاء الكليشة";try{syncTwin();pageMarks()}catch(e){}}
 $("bKl").onclick=()=>{if(data.mode==="letter"){const L=data.letter;L.hide=L.hide||{};L.hide.head=!L.hide.head;save();drawLetterBlocks();toast(L.hide.head?"انشالت كليشة الكتاب، تضغط نفس الزر وترجع":"رجعت كليشة الكتاب");return}data.noHead=!data.noHead;save();drawKl();toast(data.noHead?"انشالت الكليشة، تضغط نفس الزر وترجع":"رجعت الكليشة")};
 drawKl();
+(function(){const r0=render;render=function(){const r=r0.apply(this,arguments);try{drawKl()}catch(e){}return r}})();
 $("lines").value="";
 $("lines").onchange=e=>{const v=e.target.value;if(v!==""){data.lines=+v.replace(/[bj]/,"");data.linesBlank=v.startsWith("b");data.linesJw=v.startsWith("j");
   // the choice for all questions replaces what was set question by question
