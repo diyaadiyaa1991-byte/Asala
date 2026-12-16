@@ -6421,7 +6421,7 @@ function orPageHtml(O,s,i,from,cnt){
   for(let k=0;k<PER;k++){const j=from+k;
     rows+='<tr><td>'+arNum(j+1)+'</td><td class="nm" contenteditable data-o="'+j+'">'+esc(k<cnt?(s.st[j]||""):"")+'</td>'+O.marks.map(()=>'<td></td>').join('')+'<td></td><td></td><td></td></tr>';
   }
-  const head='<thead><tr><th rowspan="2" style="width:7%">ت</th><th rowspan="2" style="width:var(--nw)">اسم الطالبة</th>'+
+  const head='<thead><tr><th rowspan="2" style="width:7%">ت</th><th rowspan="2" style="width:var(--nw)">'+esc(O.nameLbl||"اسم الطالبة")+'</th>'+
     O.marks.map(m=>'<th>'+esc(m[0])+'</th>').join('')+'<th colspan="2">المجموع</th><th rowspan="2">الملاحظات</th></tr>'+
     '<tr>'+O.marks.map(m=>'<th class="mx">'+arNum(m[1])+'</th>').join('')+'<th>رقما</th><th>كتابة</th></tr></thead>';
   const colg='<colgroup><col style="width:7%"><col style="width:var(--nw)">'+O.marks.map(()=>'<col>').join('')+'<col style="width:9%"><col style="width:11%"><col style="width:14%"></colgroup>';
@@ -6503,7 +6503,7 @@ function openOral(){
   if(!ov){ov=document.createElement("div");ov.id="orov";ov.className="orfull";document.body.append(ov)}
   ov.hidden=false;
   const mk=(f)=>'<label>'+f[0]+' <input id="or_'+f[1]+'" value="'+esc(O[f[1]]||"")+'"></label>';
-  const mkM=O.marks.map((m,i)=>'<label>'+(i+1)+': <input class="mk" data-i="'+i+'" value="'+esc(m[0])+'"> <input class="mx" data-i="'+i+'" type="number" min="0" value="'+m[1]+'" style="width:56px"></label>').join("");
+  const mkM=O.marks.map((m,i)=>'<label>'+(i+1)+': <input class="mk" data-i="'+i+'" value="'+esc(m[0])+'"> <input class="mx" data-i="'+i+'" type="number" min="0" value="'+m[1]+'" style="width:56px"> <button type="button" class="orb orDel" data-i="'+i+'" title="حذف المعيار">✖</button></label>').join("")+' <button type="button" class="orb" id="orAddM">+ إضافة معيار</button>';
   ov.innerHTML='<div class="orbar noprint">'+
     '<b>📋 الشفوي</b>'+
     '<button type="button" id="orSet">⚙️ الإعدادات</button>'+
@@ -6538,14 +6538,16 @@ function openOral(){
   q("orClose").onclick=()=>{ov.hidden=true;document.body.classList.remove("orprint")};
   q("orSet").onclick=()=>{const b=q("orSetBox");b.hidden=!b.hidden};
   ["ad","school","title","year","cls","subj"].forEach(f=>{const e=q("or_"+f);if(e)e.oninput=()=>{O[f]=e.value;save();orRender()}});
+  ov.querySelectorAll(".orDel").forEach(b=>b.onclick=()=>{O.marks.splice(+b.dataset.i,1);save();openOral();toast("تم حذف المعيار")});
+  q("orAddM").onclick=()=>{O.marks.push(["معيار جديد",1]);save();openOral()};
   ov.querySelectorAll(".mk").forEach(e=>e.oninput=()=>{O.marks[+e.dataset.i][0]=e.value;save();orRender()});
   ov.querySelectorAll(".mx").forEach(e=>e.oninput=()=>{O.marks[+e.dataset.i][1]=+e.value||0;save();orRender()});
-  const ORP={isl:["التربية الإسلامية",[["الحفظ",3],["التلاوة",3],["المعاني",2],["التفسير",2]]],
-    ara:["اللغة العربية",[["القراءة",5],["القواعد",5],["المحفوظات",5],["المعاني",5]]],
-    eng:["اللغة الإنكليزية",[["Reading",10],["Speaking",10],["Listening",10]]]};
+  const ORP={isl:["التربية الإسلامية","اسم الطالبة",[["الحفظ",3],["التلاوة",3],["المعاني",2],["التفسير",2]]],
+    ara:["اللغة العربية","اسم الطالبة",[["القراءة",10],["القواعد",5],["المعاني",5]]],
+    eng:["اللغة الإنكليزية","Student's name",[["Reading",10],["Speaking",10],["Listening",10]]]};
   [["orNfs","nfs",11],["orRh","rh",20],["orNw","nw",34]].forEach(x=>{const e=q(x[0]);if(e)e.oninput=()=>{O[x[1]]=+e.value||x[2];save();orRender()}});
   q("orPreset").onchange=()=>{const P=ORP[q("orPreset").value];if(!P)return;
-    O.subj=P[0];O.marks=P[1].map(m=>[m[0],m[1]]);save();openOral();toast("تم تطبيق قالب "+P[0])};
+    O.subj=P[0];O.nameLbl=P[1];O.marks=P[2].map(m=>[m[0],m[1]]);save();openOral();toast("تم تطبيق قالب "+P[0])};
   q("orApply").onclick=()=>{orApplySecs(q("orSecTxt").value);ov.innerHTML="";openOral();toast("تم تطبيق الشعب")};
   ov.addEventListener("input",ev=>{const td=ev.target.closest&&ev.target.closest("td.nm");if(td){const sec=td.closest(".orp");const s=O.secs[+sec.dataset.si];s.st[+td.dataset.o]=td.textContent.trim();save()}
     const f=ev.target.dataset&&ev.target.dataset.f;if(f&&ev.target.closest(".orp")){O[f]=ev.target.textContent.trim();save()}});
