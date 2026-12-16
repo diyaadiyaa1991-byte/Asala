@@ -6545,14 +6545,19 @@ function openOral(){
       '<div class="orrow"><label>حجم خط الأسماء <input id="orNfs" type="number" min="8" max="16" value="'+(O.nfs||11)+'" style="width:60px"></label> <label>ارتفاع الخلية (px) <input id="orRh" type="number" min="14" max="36" value="'+(O.rh||20)+'" style="width:60px"></label> <label>عرض عمود الأسماء % <input id="orNw" type="number" min="20" max="50" value="'+(O.nw||34)+'" style="width:60px"></label></div>'+
       '<div class="orrow"><button type="button" class="orb" id="orApply">✔ تطبيق الشعب</button></div>'+
       '<div class="orrow orimp"><b>⚡ الطريقة السهلة: استيراد كل الشعب من ملف الأسماء</b>'+
-        '<input type="file" id="orRosFile" accept=".xlsx">'+
+        '<input type="file" id="orRosFile" accept="*/*">'+
         '<label>الصف <select id="orRosCls"><option value="">كل الصفوف</option></select></label>'+
         '<button type="button" class="orb" id="orRosImp">استيراد الشعب وترتيبها أبجدياً</button>'+
         '<span id="orRosMsg"></span></div>'+
+      '<div class="orrow orimp"><b>📋 الطريقة الأسهل على الموبايل: انسخ الأسماء من الإكسل والصقها</b>'+
+        '<textarea id="orPaste" placeholder="الصق هنا الأسماء، اسم بكل سطر"></textarea>'+
+        '<label>للشعبة <select id="orPasteSec">'+O.secs.map((s,i)=>'<option value="'+i+'">'+esc((s.cls?s.cls+" ":"")+"شعبة "+s.sec)+'</option>').join("")+'</select></label>'+
+        '<button type="button" class="orb" id="orPasteBtn">لصق الأسماء للشعبة (مرتبة أبجدياً)</button>'+
+        '<span id="orPasteMsg"></span></div>'+
       '<div class="orrow"><button type="button" class="orb" id="orSort">🔤 ترتيب كل الأسماء أبجدياً</button></div>'+
       '<div class="orrow orimp"><b>📥 استيراد الأسماء من إكسل:</b>'+
         '<select id="orSecSel">'+O.secs.map((s,i)=>'<option value="'+i+'">'+esc((s.cls?s.cls+" ":"")+"شعبة "+s.sec)+'</option>').join("")+'</select>'+
-        '<input type="file" id="orFile" accept=".xlsx">'+
+        '<input type="file" id="orFile" accept="*/*">'+
         '<label>العمود <select id="orCol"></select></label>'+
         '<label>من صف <input id="orFrom" type="number" min="1" value="1" style="width:64px"></label>'+
         '<label>إلى صف <input id="orTo" type="number" min="1" placeholder="الكل" style="width:64px"></label>'+
@@ -6594,10 +6599,10 @@ function openOral(){
     }catch(e){q("orMsg").textContent="ما گدرت أقرأ هذا الملف. احفظه بصيغة xlsx وجرب ثانية."}};
   let ROS=null;
   q("orRosFile").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
-    try{const cells=await xlsxCells(f,"الاسماء");ROS=rosterFromCells(cells);
+    try{const cells=await xlsxCells(f,"الاسماء");ROS=rosterFromCells(cells);if(!ROS.length){q("orRosMsg").textContent="ما لقيت أسماء بالملف. تأكد إن ورقة (الاسماء) فيها الصفوف والحروف أ ب ج بالصف الثاني.";return}
       q("orRosCls").innerHTML='<option value="">كل الصفوف</option>'+[...new Set(ROS.map(r=>r.cls))].map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("");
       q("orRosMsg").textContent="✓ لقيت "+arNum(ROS.length)+" شعبة. اضغط الزر للاستيراد";
-    }catch(e){q("orRosMsg").textContent="ما گدرت أقرأ هذا الملف. احفظه بصيغة xlsx وجرب ثانية."}};
+    }catch(e){q("orRosMsg").textContent="ما گدرت أقرأ هذا الملف ("+(e&&e.message?e.message:"خطأ")+"). جرب تحفظه بصيغة xlsx أو استخدم اللصق تحت."}};
   q("orRosImp").onclick=()=>{
     if(!ROS||!ROS.length){q("orRosMsg").textContent="اختر ملف الأسماء أولاً";return}
     const c=q("orRosCls").value;
@@ -6607,6 +6612,16 @@ function openOral(){
     q("orSetBox").hidden=true;
     q("orRosMsg").textContent="✓ تم استيراد "+arNum(O.secs.length)+" شعبة بالأسماء مرتبة أبجدياً";
     toast("تم الاستيراد. تقدر تشوف الأوراق الحين");
+    const pg=document.getElementById("orPages");if(pg)pg.scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  q("orPasteBtn").onclick=()=>{
+    const sc=O.secs[+q("orPasteSec").value];if(!sc){q("orPasteMsg").textContent="أضف شعبة بالإعدادات أولاً";return}
+    const names=[...new Set(q("orPaste").value.split(/\n+/).map(x=>x.replace(/^\s*[\d٠-٩]+[\s.\-)]+/,"").trim()).filter(x=>x&&!/^[\d\s.]+$/.test(x)))];
+    if(!names.length){q("orPasteMsg").textContent="ما في أسماء. الصق الأسماء أولاً";return}
+    sc.st=arSort(names);sc.n=names.length;save();orRender();
+    q("orSetBox").hidden=true;
+    q("orPasteMsg").textContent="✓ انلصق "+arNum(names.length)+" اسم للشعبة "+sc.sec;
+    toast("تم لصق الأسماء. تقدر تشوفها الحين");
     const pg=document.getElementById("orPages");if(pg)pg.scrollIntoView({behavior:"smooth",block:"start"});
   };
   q("orSort").onclick=()=>{O.secs.forEach(s=>{s.st=arSort(s.st||[])});save();orRender();toast("تم الترتيب الأبجدي")};
