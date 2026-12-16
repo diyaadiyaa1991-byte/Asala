@@ -390,6 +390,8 @@ body.twin .page::before,#frameP{display:none}
 .ort th{white-space:nowrap;font-size:9px}
 .ort tfoot td{font-weight:700}
 .orp:empty{display:none}
+.orseq{float:left;font-size:10px;font-weight:400;margin-top:4px}
+.orsig{display:flex;justify-content:space-between;margin-top:10px;font-size:11px;padding:0 12mm}
 body.orprint > *:not(#orov){display:none!important}
 body.orprint #orov{position:static!important;background:#fff!important;overflow:visible!important;display:block!important;z-index:auto!important}
 body.orprint .noprint{display:none!important}
@@ -6407,44 +6409,70 @@ function orApplySecs(text){
   });
   save();
 }
-function orPageHtml(O,s,i){
-  const half=Math.ceil(s.n/2),mx=O.marks.reduce((a,m)=>a+(+m[1]||0),0);
+function orPageHtml(O,s,i,from,cnt){
+  const PER=40,half=Math.ceil(cnt/2),mx=O.marks.reduce((a,m)=>a+(+m[1]||0),0);
   const COLS='<col style="width:3.2%"><col style="width:14.5%"><col style="width:4.6%" span="'+O.marks.length+'"><col style="width:5.4%"><col style="width:6.2%">';
   const cls=s.cls||O.cls||"";
-  const grp=(idx)=>{ // one half: rows idx..idx+half-1
-    return '';
-  };
-  const row=(k)=>{
-    const cell=(j)=>{ if(j>=s.n)return '<td></td><td></td>'+O.marks.map(()=>'<td></td>').join('')+'<td></td><td></td>';
-      return '<td>'+arNum(j+1)+'</td><td class="nm" contenteditable data-o="'+j+'">'+esc(s.st[j]||"")+'</td>'+O.marks.map(()=>'<td></td>').join('')+'<td></td><td></td>'};
-    return '<tr>'+cell(k)+cell(k+half)+'</tr>';
-  };
-  let rows='';for(let k=0;k<half;k++)rows+=row(k);
+  const cell=(j)=>{ if(j>=from+cnt)return '<td></td><td></td>'+O.marks.map(()=>'<td></td>').join('')+'<td></td><td></td>';
+    return '<td>'+arNum(j+1)+'</td><td class="nm" contenteditable data-o="'+j+'">'+esc(s.st[j]||"")+'</td>'+O.marks.map(()=>'<td></td>').join('')+'<td></td><td></td>'};
+  let rows='';for(let k=0;k<half;k++)rows+='<tr>'+cell(from+k)+cell(from+k+half)+'</tr>';
   const head1='<th>ت</th><th>اسم الطالبة</th>'+O.marks.map(m=>'<th>'+esc(m[0])+'</th>').join('')+'<th>المجموع</th><th>الملاحظات</th>';
   const maxRow='<td colspan="2">الدرجة القصوى</td>'+O.marks.map(m=>'<td>'+arNum(m[1])+'</td>').join('')+'<td>'+arNum(mx)+'</td><td></td>';
   return '<section class="orp" data-si="'+i+'">'+
     '<div class="orh"><div class="orad" contenteditable data-f="ad">'+esc(O.ad||"")+'</div>'+
-    '<div class="ortl" contenteditable data-f="title">'+esc(O.title||"")+'</div>'+
-    '<div class="orl">ثانوية الرطبة للبنات</div>'.replace('ثانوية الرطبة للبنات',esc(O.school||""))+
-    '<div class="orl"><span contenteditable data-f="year">'+esc(O.year||"")+'</span></div>'+
+    '<div class="ortl" contenteditable data-f="title">'+esc(O.title||"")+'<span class="orseq">تسلسل الصفحة ( )</span></div>'+
+    '<div class="orl" contenteditable data-f="school">'+esc(O.school||"ثانوية الرطبة للبنات")+'</div>'+
+    '<div class="orl"><span contenteditable data-f="year">'+esc(O.year||"نهاية السنة (2025 – 2026)")+'</span></div>'+
     '<div class="orl">الصف : <span contenteditable data-f="cls">'+esc(cls)+'</span> &nbsp; الشعبة : <b>'+esc(s.sec)+'</b> &nbsp; المادة : <span contenteditable data-f="subj">'+esc(O.subj||"")+'</span></div></div>'+
     '<table class="ort"><colgroup>'+COLS+COLS+'</colgroup><thead><tr>'+head1+head1+'</tr></thead><tbody>'+rows+'</tbody><tfoot><tr>'+maxRow+maxRow+'</tr></tfoot></table>'+
+    '<div class="orsig"><span>مدرس المادة ..............................</span><span>مدير المدرسة ..............................</span></div>'+
     '</section>';
 }
 function orRender(){
   const O=orData(),box=document.getElementById("orPages");if(!box)return;
-  if(!O.secs.length){box.innerHTML='<p class="orempty">اكتب الشعب بالإعدادات (مثال: <b>الأول شعبة أ عدد الطلاب ٤٠</b>) واضغط تطبيق.</p>';return}
-  box.innerHTML=O.secs.map((s,i)=>orPageHtml(O,s,i)).join("");
+  if(!O.secs.length){box.innerHTML='<p class="orempty">اكتب الشعب بالإعدادات (مثال: <b>الأول شعبة أ عدد الطلاب ٤٠</b>) أو استورد من ملف الأسماء.</p>';return}
+  let h="";
+  O.secs.forEach((s,i)=>{const n=s.n||0;const pages=Math.max(1,Math.ceil(n/40));
+    for(let p=0;p<pages;p++){const from=p*40,cnt=Math.min(40,Math.max(0,n-from))||(p===0?0:0);h+=orPageHtml(O,s,i,from,cnt)}});
+  box.innerHTML=h;
 }
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 /* read an .xlsx file in the browser (first sheet): returns cells [{col,row,text}] */
-async function xlsxCells(file){
+async function xlsxSheetPath(zip,want){
+  const names=Object.keys(zip.files).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a,b)=>(+a.match(/\d+/)[0])-(+b.match(/\d+/)[0]));
+  if(!names.length)throw new Error("no sheet");
+  if(!want||!zip.file("xl/workbook.xml")||!zip.file("xl/_rels/workbook.xml.rels"))return names[0];
+  const wd=new DOMParser().parseFromString(await zip.file("xl/workbook.xml").async("string"),"application/xml");
+  const rd=new DOMParser().parseFromString(await zip.file("xl/_rels/workbook.xml.rels").async("string"),"application/xml");
+  const rmap={};rd.querySelectorAll("Relationship").forEach(r=>rmap[r.getAttribute("Id")]=r.getAttribute("Target"));
+  const hit=[...wd.querySelectorAll("sheet")].find(x=>(x.getAttribute("name")||"").trim()===want);
+  if(!hit)return names[0];
+  let t=(rmap[hit.getAttribute("r:id")]||"").replace(/^\//,"");if(!t)return names[0];
+  if(!t.startsWith("xl/"))t="xl/"+t;
+  return zip.file(t)?t:names[0];
+}
+function colNum(c){let n=0;for(const ch of c)n=n*26+(ch.charCodeAt(0)-64);return n}
+function arKey(t){return String(t).replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/[\u064B-\u0652]/g,"").replace(/\s+/g," ").trim()}
+const ARC=(()=>{try{return new Intl.Collator("ar")}catch(e){return null}})();
+function arSort(a){const k=x=>arKey(x);return a.slice().sort((x,y)=>ARC?ARC.compare(k(x),k(y)):k(x)<k(y)?-1:k(x)>k(y)?1:0)}
+/* roster: class names in row 1, section letters in row 2, names below each letter */
+function rosterFromCells(cells){
+  const LET=["ا","أ","إ","آ","ب","ج","د","ه","و","ح"];
+  const r1=cells.filter(c=>c.row===1).map(c=>({x:colNum(c.col),t:c.text})).sort((a,b)=>a.x-b.x);
+  const r2=cells.filter(c=>c.row===2&&LET.includes(c.text)).map(c=>({x:colNum(c.col),t:c.text}));
+  const byCol={};cells.forEach(c=>{if(c.row>2&&!/^[\d\s.]+$/.test(c.text)){(byCol[colNum(c.col)]=byCol[colNum(c.col)]||[]).push(c)}});
+  return r2.map(L=>{
+    let cls="";r1.forEach(h=>{if(h.x<=L.x)cls=h.t});
+    const names=[...new Set((byCol[L.x]||[]).sort((a,b)=>a.row-b.row).map(c=>c.text))];
+    return {cls:cls,sec:L.t,names:arSort(names)};
+  }).filter(x=>x.names.length);
+}
+async function xlsxCells(file,want){
   const zip=await JSZip.loadAsync(file);
   const ssXml=zip.file("xl/sharedStrings.xml")?await zip.file("xl/sharedStrings.xml").async("string"):"";
   const ss=[];if(ssXml){const d=new DOMParser().parseFromString(ssXml,"application/xml");d.querySelectorAll("si").forEach(si=>{let t="";si.querySelectorAll("t").forEach(x=>t+=x.textContent);ss.push(t)})}
-  const names=Object.keys(zip.files).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a,b)=>(+a.match(/\d+/)[0])-(+b.match(/\d+/)[0]));
-  if(!names.length)throw new Error("no sheet");
-  const d=new DOMParser().parseFromString(await zip.file(names[0]).async("string"),"application/xml");
+  const sp=await xlsxSheetPath(zip,want);
+  const d=new DOMParser().parseFromString(await zip.file(sp).async("string"),"application/xml");
   const out=[];
   d.querySelectorAll("c").forEach(c=>{
     const ref=c.getAttribute("r")||"";const m=ref.match(/^([A-Z]+)(\d+)$/);if(!m)return;
@@ -6476,6 +6504,12 @@ function openOral(){
       '<div class="orrow"><span>معايير الدرجات:</span>'+mkM+'</div>'+
       '<div class="orrow"><textarea id="orSecTxt" placeholder="مثال:&#10;الأول شعبة أ عدد الطلاب ٤٠&#10;الأول شعبة ب عدد الطلاب ٣٨">'+O.secs.map(s=>(s.cls?s.cls+" ":"")+"شعبة "+s.sec+" عدد الطلاب "+s.n).join("\n")+'</textarea></div>'+
       '<div class="orrow"><button type="button" class="orb" id="orApply">✔ تطبيق الشعب</button></div>'+
+      '<div class="orrow orimp"><b>⚡ الطريقة السهلة: استيراد كل الشعب من ملف الأسماء</b>'+
+        '<input type="file" id="orRosFile" accept=".xlsx">'+
+        '<label>الصف <select id="orRosCls"><option value="">كل الصفوف</option></select></label>'+
+        '<button type="button" class="orb" id="orRosImp">استيراد الشعب وترتيبها أبجدياً</button>'+
+        '<span id="orRosMsg"></span></div>'+
+      '<div class="orrow"><button type="button" class="orb" id="orSort">🔤 ترتيب كل الأسماء أبجدياً</button></div>'+
       '<div class="orrow orimp"><b>📥 استيراد الأسماء من إكسل:</b>'+
         '<select id="orSecSel">'+O.secs.map((s,i)=>'<option value="'+i+'">'+esc((s.cls?s.cls+" ":"")+"شعبة "+s.sec)+'</option>').join("")+'</select>'+
         '<input type="file" id="orFile" accept=".xlsx">'+
@@ -6507,12 +6541,27 @@ function openOral(){
       q("orCol").innerHTML=cols.map(c=>'<option value="'+c+'">'+c+' ('+cnt[c]+' قيمة)</option>').join("");
       q("orMsg").textContent="✓ اتقرى الملف، اختر العمود ثم اضغط استيراد";
     }catch(e){q("orMsg").textContent="ما گدرت أقرأ هذا الملف. احفظه بصيغة xlsx وجرب ثانية."}};
+  let ROS=null;
+  q("orRosFile").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
+    try{const cells=await xlsxCells(f,"الاسماء");ROS=rosterFromCells(cells);
+      q("orRosCls").innerHTML='<option value="">كل الصفوف</option>'+[...new Set(ROS.map(r=>r.cls))].map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("");
+      q("orRosMsg").textContent="✓ لقيت "+arNum(ROS.length)+" شعبة. اضغط الزر للاستيراد";
+    }catch(e){q("orRosMsg").textContent="ما گدرت أقرأ هذا الملف. احفظه بصيغة xlsx وجرب ثانية."}};
+  q("orRosImp").onclick=()=>{
+    if(!ROS||!ROS.length){q("orRosMsg").textContent="اختر ملف الأسماء أولاً";return}
+    const c=q("orRosCls").value;
+    const list=ROS.filter(r=>!c||r.cls===c);
+    O.secs=list.map(r=>({cls:r.cls,sec:r.sec,n:r.names.length,st:r.names.slice(0,80)}));
+    save();orRender();
+    q("orRosMsg").textContent="✓ تم استيراد "+arNum(O.secs.length)+" شعبة بالأسماء مرتبة أبجدياً";
+  };
+  q("orSort").onclick=()=>{O.secs.forEach(s=>{s.st=arSort(s.st||[])});save();orRender();toast("تم الترتيب الأبجدي")};
   q("orImp").onclick=()=>{
     const cells=window.__orCells||[];if(!cells.length){q("orMsg").textContent="اختر ملف إكسل أولاً";return}
     const s=O.secs[+q("orSecSel").value];if(!s){q("orMsg").textContent="أضف شعبة بالإعدادات أولاً";return}
     const col=q("orCol").value,from=+q("orFrom").value||1,to=+q("orTo").value||1e9;
     const names=cells.filter(c=>c.col===col&&c.row>=from&&c.row<=to).sort((a,b)=>a.row-b.row).map(c=>c.text);
-    s.st=names.slice(0,s.n);save();orRender();
+    s.st=arSort(names).slice(0,s.n);save();orRender();
     q("orMsg").textContent="✓ انستوردت "+arNum(s.st.length)+" أسماء للشعبة "+s.sec+" (عدد الطلاب بالشعبة "+arNum(s.n)+")";
   };
   q("orPrint").onclick=()=>orPrint(false);
