@@ -6553,7 +6553,10 @@ function openOral(){
     const list=ROS.filter(r=>!c||r.cls===c);
     O.secs=list.map(r=>({cls:r.cls,sec:r.sec,n:r.names.length,st:r.names.slice(0,80)}));
     save();orRender();
+    q("orSetBox").hidden=true;
     q("orRosMsg").textContent="✓ تم استيراد "+arNum(O.secs.length)+" شعبة بالأسماء مرتبة أبجدياً";
+    toast("تم الاستيراد. تقدر تشوف الأوراق الحين");
+    const pg=document.getElementById("orPages");if(pg)pg.scrollIntoView({behavior:"smooth",block:"start"});
   };
   q("orSort").onclick=()=>{O.secs.forEach(s=>{s.st=arSort(s.st||[])});save();orRender();toast("تم الترتيب الأبجدي")};
   q("orImp").onclick=()=>{
@@ -6567,6 +6570,11 @@ function openOral(){
   q("orPrint").onclick=()=>orPrint(false);
   q("orPdf").onclick=()=>orPdfFile();
 }
+/* browser print (Ctrl+P / Save as PDF) while the oral sheet is open: print only the sheets */
+window.addEventListener("beforeprint",()=>{const ov=document.getElementById("orov");
+  if(ov&&!ov.hidden){document.body.classList.add("orprint");
+    if(!document.getElementById("orPg")){const st=document.createElement("style");st.id="orPg";st.textContent="@page{size:A4 landscape;margin:6mm}";document.head.append(st)}}});
+window.addEventListener("afterprint",()=>{document.body.classList.remove("orprint");const st=document.getElementById("orPg");if(st)st.remove()});
 function orPrint(){
   const st=document.createElement("style");st.id="orPg";st.textContent="@page{size:A4 landscape;margin:6mm}";document.head.append(st);
   document.body.classList.add("orprint");
