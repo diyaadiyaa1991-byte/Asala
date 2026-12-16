@@ -393,7 +393,7 @@ body.twin .page::before,#frameP{display:none}
 .orhd{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;font-size:12.5px;line-height:1.9;direction:rtl}
 .orhd span[contenteditable],.orhd div[contenteditable]{outline:none}
 .orp:empty{display:none}
-.gi{width:100%;border:0;background:transparent;text-align:center;font:inherit;font-size:12px;padding:0;height:100%;outline:none;direction:ltr}
+.gi{width:100%;border:0;background:transparent;text-align:center;font:inherit;font-size:12px;padding:0;height:100%;outline:none;direction:rtl}
 .gi:focus{background:#fff8d6}
 .gi.over{color:#c00;font-weight:700;background:#ffe3e3}
 .ort td.tot{font-weight:700}
@@ -6441,7 +6441,7 @@ function orPageHtml(O,s,i,from,cnt){
   for(let k=0;k<PER;k++){const j=from+k;
     const on=k<cnt;const g=(s.gr&&s.gr[j])||[];const tot=on?orGr(s,j):null;
     rows+='<tr><td>'+arNum(j+1)+'</td><td class="nm" contenteditable data-o="'+j+'">'+esc(on?(s.st[j]||""):"")+'</td>'+
-      O.marks.map((m,q)=>on?'<td><input class="gi" inputmode="decimal" data-o="'+j+'" data-k="'+q+'" data-max="'+m[1]+'" value="'+(g[q]==null?"":esc(g[q]))+'"></td>':'<td></td>').join('')+
+      O.marks.map((m,q)=>on?'<td><input class="gi" inputmode="decimal" data-o="'+j+'" data-k="'+q+'" data-max="'+m[1]+'" value="'+(g[q]==null?"":esc(arNum(String(g[q]))))+'"></td>':'<td></td>').join('')+
       '<td class="tot">'+(tot==null?'':arNum(tot))+'</td><td class="wd">'+(tot==null?'':arWords(tot))+'</td><td></td></tr>';
   }
   const head='<thead><tr><th rowspan="2" style="width:7%">ت</th><th rowspan="2" style="width:var(--nw)">'+esc(O.nameLbl||"اسم الطالبة")+'</th>'+
@@ -6575,7 +6575,7 @@ function openOral(){
   ov.addEventListener("input",ev=>{
     const gi=ev.target.classList&&ev.target.classList.contains("gi");
     if(gi){const sec=ev.target.closest(".orp");const sc=O.secs[+sec.dataset.si];const j=+ev.target.dataset.o,k=+ev.target.dataset.k;
-      sc.gr=sc.gr||{};sc.gr[j]=sc.gr[j]||[];sc.gr[j][k]=ev.target.value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+      sc.gr=sc.gr||{};sc.gr[j]=sc.gr[j]||[];const raw=ev.target.value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9.]/g,"");sc.gr[j][k]=raw;if(raw!=="")ev.target.value=arNum(raw);
       const max=+ev.target.dataset.max;ev.target.classList.toggle("over",isFinite(max)&&+sc.gr[j][k]>max);
       const t=orGr(sc,j);const row=ev.target.closest("tr");
       row.querySelector(".tot").textContent=t==null?"":arNum(t);row.querySelector(".wd").textContent=t==null?"":arWords(t);
