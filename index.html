@@ -304,6 +304,9 @@ body.twin .page::before,#frameP{display:none}
   .top,.ctl,.x,.blk .add,.noprint,.toast,.ov{display:none!important}
   .page{width:calc(var(--pw,210mm) - 2 * var(--mar,15mm));max-width:none;min-height:0;margin:0;padding:0;box-shadow:none;zoom:1!important}
   .pbreak{display:none!important}
+  /* printed questions: darker, heavier strokes so the text is clearer on paper */
+  .page,.page [contenteditable],.page .q,.page .it{color:#000!important;font-weight:700!important;-webkit-text-stroke:.3px #000;text-rendering:geometricPrecision}
+  .page .eq,.page .eq *{-webkit-text-stroke:0}
   [contenteditable]:empty::before{color:transparent!important}
   [contenteditable]:hover,.eq:hover{background:none}
   .logo.empty{visibility:hidden}
