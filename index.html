@@ -6472,6 +6472,7 @@ function openOral(){
     '<div class="orset noprint" id="orSetBox">'+
       '<div class="orrow">'+mk(["الإدارة","ad"])+mk(["اسم المدرسة","school"])+mk(["عنوان السجل","title"])+'</div>'+
       '<div class="orrow">'+mk(["السنة / الفصل","year"])+mk(["الصف","cls"])+mk(["المادة","subj"])+'</div>'+
+      '<div class="orrow"><label>قالب المادة: <select id="orPreset"><option value="">— اختر —</option><option value="isl">التربية الإسلامية (10)</option><option value="ara">اللغة العربية (20)</option><option value="eng">اللغة الإنكليزية (30)</option></select></label></div>'+
       '<div class="orrow"><span>معايير الدرجات:</span>'+mkM+'</div>'+
       '<div class="orrow"><textarea id="orSecTxt" placeholder="مثال:&#10;الأول شعبة أ عدد الطلاب ٤٠&#10;الأول شعبة ب عدد الطلاب ٣٨">'+O.secs.map(s=>(s.cls?s.cls+" ":"")+"شعبة "+s.sec+" عدد الطلاب "+s.n).join("\n")+'</textarea></div>'+
       '<div class="orrow"><button type="button" class="orb" id="orApply">✔ تطبيق الشعب</button></div>'+
@@ -6491,6 +6492,11 @@ function openOral(){
   ["ad","school","title","year","cls","subj"].forEach(f=>{const e=q("or_"+f);if(e)e.oninput=()=>{O[f]=e.value;save();orRender()}});
   ov.querySelectorAll(".mk").forEach(e=>e.oninput=()=>{O.marks[+e.dataset.i][0]=e.value;save();orRender()});
   ov.querySelectorAll(".mx").forEach(e=>e.oninput=()=>{O.marks[+e.dataset.i][1]=+e.value||0;save();orRender()});
+  const ORP={isl:["التربية الإسلامية",[["الحفظ",3],["التلاوة",3],["المعاني",2],["التفسير",2]]],
+    ara:["اللغة العربية",[["القراءة",5],["القواعد",5],["المحفوظات",5],["المعاني",5]]],
+    eng:["اللغة الإنكليزية",[["Reading",10],["Speaking",10],["Listening",10]]]};
+  q("orPreset").onchange=()=>{const P=ORP[q("orPreset").value];if(!P)return;
+    O.subj=P[0];O.marks=P[1].map(m=>[m[0],m[1]]);save();openOral();toast("تم تطبيق قالب "+P[0])};
   q("orApply").onclick=()=>{orApplySecs(q("orSecTxt").value);ov.innerHTML="";openOral();toast("تم تطبيق الشعب")};
   ov.addEventListener("input",ev=>{const td=ev.target.closest&&ev.target.closest("td.nm");if(td){const sec=td.closest(".orp");const s=O.secs[+sec.dataset.si];s.st[+td.dataset.o]=td.textContent.trim();save()}
     const f=ev.target.dataset&&ev.target.dataset.f;if(f&&ev.target.closest(".orp")){O[f]=ev.target.textContent.trim();save()}});
