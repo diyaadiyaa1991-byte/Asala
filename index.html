@@ -377,26 +377,29 @@ body.twin .page::before,#frameP{display:none}
 .orset textarea{width:100%;min-height:70px}
 .orpages{padding:10px;display:flex;flex-direction:column;gap:12px;align-items:center}
 .orempty{font:15px system-ui,sans-serif;color:#555}
-.orp{width:297mm;height:210mm;box-sizing:border-box;padding:7mm 8mm;background:#fff;overflow:hidden;color:#000;box-shadow:0 2px 10px rgb(0 0 0/.15);transform-origin:top center}
+.orp{width:210mm;height:297mm;box-sizing:border-box;padding:9mm 9mm;background:#fff;overflow:hidden;color:#000;box-shadow:0 2px 10px rgb(0 0 0/.15);transform-origin:top center}
 .orh{text-align:center;line-height:1.5;font-size:13px}
 .orad{font-weight:700;font-size:14px}
 .ortl{font-weight:800;font-size:16px;margin:2px 0}
 .orl{font-size:12.5px}
 .orl span[contenteditable]{outline:none}
-.ort{width:100%;border-collapse:collapse;margin-top:4px;font-size:9.5px;table-layout:fixed}
-.ort th,.ort td{border:1px solid #000;padding:0 2px;text-align:center;height:17px;overflow:hidden}
-.ort th{background:#f2f2f2;font-weight:700}
-.ort td.nm{text-align:right;padding-right:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none}
-.ort th{white-space:nowrap;font-size:9px}
-.ort tfoot td{font-weight:700}
+.ort{width:100%;border-collapse:collapse;margin-top:8px;font-size:11px;table-layout:fixed}
+.ort th,.ort td{border:1px solid #000;padding:0 2px;text-align:center;height:var(--rh,20px);overflow:hidden}
+.ort td.nm{font-size:var(--nfs,11px)}
+.ort th.mx{font-weight:700;font-size:13px}
+.ort th{background:#d9e6f5;font-weight:700}
+.ort td.nm{text-align:right;padding-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none}
+.ort th{white-space:nowrap}
+.orhd{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;font-size:12.5px;line-height:1.9;direction:rtl}
+.orhd span[contenteditable],.orhd div[contenteditable]{outline:none}
 .orp:empty{display:none}
 .orseq{float:left;font-size:10px;font-weight:400;margin-top:4px}
-.orsig{display:flex;justify-content:space-between;margin-top:10px;font-size:11px;padding:0 12mm}
+.orsig{display:flex;justify-content:space-between;margin-top:12px;font-size:12px;padding:0 10mm}
 body.orprint > *:not(#orov){display:none!important}
 body.orprint #orov{position:static!important;background:#fff!important;overflow:visible!important;display:block!important;z-index:auto!important}
 body.orprint .noprint{display:none!important}
 body.orprint .orpages{padding:0;gap:0;display:block}
-body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-after:page;width:285mm;height:198mm;padding:0}
+body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-after:page;width:210mm;height:297mm;padding:9mm 9mm}
 </style>
 <style>/* ===================== teacher plans (الخطط) ===================== */
 #plApp{position:fixed;inset:0;z-index:35;background:#eef1f5;overflow:auto;-webkit-overflow-scrolling:touch;color:#111}
@@ -6410,30 +6413,40 @@ function orApplySecs(text){
   save();
 }
 function orPageHtml(O,s,i,from,cnt){
-  const PER=40,half=Math.ceil(cnt/2),mx=O.marks.reduce((a,m)=>a+(+m[1]||0),0);
-  const COLS='<col style="width:3.2%"><col style="width:14.5%"><col style="width:4.6%" span="'+O.marks.length+'"><col style="width:5.4%"><col style="width:6.2%">';
+  const PER=25,mx=O.marks.reduce((a,m)=>a+(+m[1]||0),0);
   const cls=s.cls||O.cls||"";
-  const cell=(j)=>{ if(j>=from+cnt)return '<td></td><td></td>'+O.marks.map(()=>'<td></td>').join('')+'<td></td><td></td>';
-    return '<td>'+arNum(j+1)+'</td><td class="nm" contenteditable data-o="'+j+'">'+esc(s.st[j]||"")+'</td>'+O.marks.map(()=>'<td></td>').join('')+'<td></td><td></td>'};
-  let rows='';for(let k=0;k<half;k++)rows+='<tr>'+cell(from+k)+cell(from+k+half)+'</tr>';
-  const head1='<th>ت</th><th>اسم الطالبة</th>'+O.marks.map(m=>'<th>'+esc(m[0])+'</th>').join('')+'<th>المجموع</th><th>الملاحظات</th>';
-  const maxRow='<td colspan="2">الدرجة القصوى</td>'+O.marks.map(m=>'<td>'+arNum(m[1])+'</td>').join('')+'<td>'+arNum(mx)+'</td><td></td>';
-  return '<section class="orp" data-si="'+i+'">'+
-    '<div class="orh"><div class="orad" contenteditable data-f="ad">'+esc(O.ad||"")+'</div>'+
-    '<div class="ortl" contenteditable data-f="title">'+esc(O.title||"")+'<span class="orseq">تسلسل الصفحة ( )</span></div>'+
-    '<div class="orl" contenteditable data-f="school">'+esc(O.school||"ثانوية الرطبة للبنات")+'</div>'+
-    '<div class="orl"><span contenteditable data-f="year">'+esc(O.year||"نهاية السنة (2025 – 2026)")+'</span></div>'+
-    '<div class="orl">الصف : <span contenteditable data-f="cls">'+esc(cls)+'</span> &nbsp; الشعبة : <b>'+esc(s.sec)+'</b> &nbsp; المادة : <span contenteditable data-f="subj">'+esc(O.subj||"")+'</span></div></div>'+
-    '<table class="ort"><colgroup>'+COLS+COLS+'</colgroup><thead><tr>'+head1+head1+'</tr></thead><tbody>'+rows+'</tbody><tfoot><tr>'+maxRow+maxRow+'</tr></tfoot></table>'+
-    '<div class="orsig"><span>مدرس المادة ..............................</span><span>مدير المدرسة ..............................</span></div>'+
+  const st="--nfs:"+(O.nfs||11)+"px;--rh:"+(O.rh||20)+"px;--nw:"+(O.nw||34)+"%";
+  const nums=O.marks.length;
+  let rows="";
+  for(let k=0;k<PER;k++){const j=from+k;
+    rows+='<tr><td>'+arNum(j+1)+'</td><td class="nm" contenteditable data-o="'+j+'">'+esc(k<cnt?(s.st[j]||""):"")+'</td>'+O.marks.map(()=>'<td></td>').join('')+'<td></td><td></td><td></td></tr>';
+  }
+  const head='<thead><tr><th rowspan="2" style="width:7%">ت</th><th rowspan="2" style="width:var(--nw)">اسم الطالبة</th>'+
+    O.marks.map(m=>'<th>'+esc(m[0])+'</th>').join('')+'<th colspan="2">المجموع</th><th rowspan="2">الملاحظات</th></tr>'+
+    '<tr>'+O.marks.map(m=>'<th class="mx">'+arNum(m[1])+'</th>').join('')+'<th>رقما</th><th>كتابة</th></tr></thead>';
+  const colg='<colgroup><col style="width:7%"><col style="width:var(--nw)">'+O.marks.map(()=>'<col>').join('')+'<col style="width:9%"><col style="width:11%"><col style="width:14%"></colgroup>';
+  return '<section class="orp" data-si="'+i+'" style="'+st+'">'+
+    '<div class="orhd">'+
+      '<div><span contenteditable data-f="ad">'+esc(O.ad||"ادارة التربية")+'</span></div>'+
+      '<div style="text-align:center;font-weight:800;font-size:15px"><span contenteditable data-f="title">'+esc(O.title||"سجل درجات الامتحان الشفوي")+'</span></div>'+
+      '<div style="text-align:left"><span class="orseq">تسلسل الصفحة ( )</span></div>'+
+      '<div><span contenteditable data-f="school">'+esc(O.school||"ثانوية الرطبة للبنات")+'</span></div>'+
+      '<div style="text-align:center"><span contenteditable data-f="year">'+esc(O.year||"نهاية السنة (2025 – 2026)")+'</span></div>'+
+      '<div></div>'+
+      '<div>الصف : <span contenteditable data-f="cls">'+esc(cls)+'</span></div>'+
+      '<div style="text-align:center">الشعبة : ( <b>'+esc(s.sec)+'</b> )</div>'+
+      '<div style="text-align:left">المادة : <span contenteditable data-f="subj">'+esc(O.subj||"")+'</span></div>'+
+    '</div>'+
+    '<table class="ort">'+colg+head+'<tbody>'+rows+'</tbody></table>'+
+    '<div class="orsig"><span>مدير المدرسة ..........................</span><span>مدرس المادة ..........................</span></div>'+
     '</section>';
 }
 function orRender(){
   const O=orData(),box=document.getElementById("orPages");if(!box)return;
   if(!O.secs.length){box.innerHTML='<p class="orempty">اكتب الشعب بالإعدادات (مثال: <b>الأول شعبة أ عدد الطلاب ٤٠</b>) أو استورد من ملف الأسماء.</p>';return}
   let h="";
-  O.secs.forEach((s,i)=>{const n=s.n||0;const pages=Math.max(1,Math.ceil(n/40));
-    for(let p=0;p<pages;p++){const from=p*40,cnt=Math.min(40,Math.max(0,n-from))||(p===0?0:0);h+=orPageHtml(O,s,i,from,cnt)}});
+  O.secs.forEach((s,i)=>{const n=s.n||0;const pages=Math.max(1,Math.ceil(n/25));
+    for(let p=0;p<pages;p++){const from=p*25,cnt=Math.min(25,Math.max(0,n-from));h+=orPageHtml(O,s,i,from,cnt)}});
   box.innerHTML=h;
 }
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
@@ -6503,6 +6516,7 @@ function openOral(){
       '<div class="orrow"><label>قالب المادة: <select id="orPreset"><option value="">— اختر —</option><option value="isl">التربية الإسلامية (10)</option><option value="ara">اللغة العربية (20)</option><option value="eng">اللغة الإنكليزية (30)</option></select></label></div>'+
       '<div class="orrow"><span>معايير الدرجات:</span>'+mkM+'</div>'+
       '<div class="orrow"><textarea id="orSecTxt" placeholder="مثال:&#10;الأول شعبة أ عدد الطلاب ٤٠&#10;الأول شعبة ب عدد الطلاب ٣٨">'+O.secs.map(s=>(s.cls?s.cls+" ":"")+"شعبة "+s.sec+" عدد الطلاب "+s.n).join("\n")+'</textarea></div>'+
+      '<div class="orrow"><label>حجم خط الأسماء <input id="orNfs" type="number" min="8" max="16" value="'+(O.nfs||11)+'" style="width:60px"></label> <label>ارتفاع الخلية (px) <input id="orRh" type="number" min="14" max="36" value="'+(O.rh||20)+'" style="width:60px"></label> <label>عرض عمود الأسماء % <input id="orNw" type="number" min="20" max="50" value="'+(O.nw||34)+'" style="width:60px"></label></div>'+
       '<div class="orrow"><button type="button" class="orb" id="orApply">✔ تطبيق الشعب</button></div>'+
       '<div class="orrow orimp"><b>⚡ الطريقة السهلة: استيراد كل الشعب من ملف الأسماء</b>'+
         '<input type="file" id="orRosFile" accept=".xlsx">'+
@@ -6529,6 +6543,7 @@ function openOral(){
   const ORP={isl:["التربية الإسلامية",[["الحفظ",3],["التلاوة",3],["المعاني",2],["التفسير",2]]],
     ara:["اللغة العربية",[["القراءة",5],["القواعد",5],["المحفوظات",5],["المعاني",5]]],
     eng:["اللغة الإنكليزية",[["Reading",10],["Speaking",10],["Listening",10]]]};
+  [["orNfs","nfs",11],["orRh","rh",20],["orNw","nw",34]].forEach(x=>{const e=q(x[0]);if(e)e.oninput=()=>{O[x[1]]=+e.value||x[2];save();orRender()}});
   q("orPreset").onchange=()=>{const P=ORP[q("orPreset").value];if(!P)return;
     O.subj=P[0];O.marks=P[1].map(m=>[m[0],m[1]]);save();openOral();toast("تم تطبيق قالب "+P[0])};
   q("orApply").onclick=()=>{orApplySecs(q("orSecTxt").value);ov.innerHTML="";openOral();toast("تم تطبيق الشعب")};
@@ -6573,10 +6588,10 @@ function openOral(){
 /* browser print (Ctrl+P / Save as PDF) while the oral sheet is open: print only the sheets */
 window.addEventListener("beforeprint",()=>{const ov=document.getElementById("orov");
   if(ov&&!ov.hidden){document.body.classList.add("orprint");
-    if(!document.getElementById("orPg")){const st=document.createElement("style");st.id="orPg";st.textContent="@page{size:A4 landscape;margin:6mm}";document.head.append(st)}}});
+    if(!document.getElementById("orPg")){const st=document.createElement("style");st.id="orPg";st.textContent="@page{size:A4 portrait;margin:0}";document.head.append(st)}}});
 window.addEventListener("afterprint",()=>{document.body.classList.remove("orprint");const st=document.getElementById("orPg");if(st)st.remove()});
 function orPrint(){
-  const st=document.createElement("style");st.id="orPg";st.textContent="@page{size:A4 landscape;margin:6mm}";document.head.append(st);
+  const st=document.createElement("style");st.id="orPg";st.textContent="@page{size:A4 portrait;margin:0}";document.head.append(st);
   document.body.classList.add("orprint");
   const done=()=>{document.body.classList.remove("orprint");st.remove();window.removeEventListener("afterprint",done)};
   window.addEventListener("afterprint",done);
@@ -6584,13 +6599,13 @@ function orPrint(){
 }
 async function orPdfFile(){
   const {jsPDF}=window.jspdf;
-  const pdf=new jsPDF({unit:"mm",format:"a4",orientation:"landscape",compress:true});
+  const pdf=new jsPDF({unit:"mm",format:"a4",orientation:"portrait",compress:true});
   const pages=[...document.querySelectorAll("#orPages .orp")];
   if(!pages.length){toast("ما كو شعب");return}
   for(let i=0;i<pages.length;i++){
     const c=await shotFO(pages[i],2);
     if(i)pdf.addPage();
-    pdf.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,297,210);
+    pdf.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,210,297);
   }
   const blob=pdf.output("blob");const file=new File([blob],"الشفوي.pdf",{type:"application/pdf"});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"الشفوي"});return}}catch(e){}
