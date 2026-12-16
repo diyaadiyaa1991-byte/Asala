@@ -393,6 +393,11 @@ body.twin .page::before,#frameP{display:none}
 .orhd{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;font-size:12.5px;line-height:1.9;direction:rtl}
 .orhd span[contenteditable],.orhd div[contenteditable]{outline:none}
 .orp:empty{display:none}
+.gi{width:100%;border:0;background:transparent;text-align:center;font:inherit;font-size:12px;padding:0;height:100%;outline:none;direction:ltr}
+.gi:focus{background:#fff8d6}
+.gi.over{color:#c00;font-weight:700;background:#ffe3e3}
+.ort td.tot{font-weight:700}
+.ort td.wd{font-size:10.5px}
 .orseq{float:left;font-size:10px;font-weight:400;margin-top:4px}
 .orsig{display:flex;justify-content:space-between;margin-top:12px;font-size:12px;padding:0 10mm}
 body.orprint > *:not(#orov){display:none!important}
@@ -6412,6 +6417,21 @@ function orApplySecs(text){
   });
   save();
 }
+const AR_U=["","واحدة","اثنتان","ثلاث","أربع","خمس","ست","سبع","ثماني","تسع"];
+const AR_T=["","عشر","عشرون","ثلاثون","أربعون","خمسون","ستون","سبعون","ثمانون","تسعون"];
+const AR_TEEN=["عشر","إحدى عشرة","اثنتا عشرة","ثلاث عشرة","أربع عشرة","خمس عشرة","ست عشرة","سبع عشرة","ثماني عشرة","تسع عشرة"];
+function arWords(n){
+  n=Math.round(+n);if(!isFinite(n))return "";
+  if(n===0)return "صفر";
+  if(n<0)return "سالب "+arWords(-n);
+  if(n<10)return AR_U[n];
+  if(n<20)return AR_TEEN[n-10];
+  if(n<100){const u=n%10,t=Math.floor(n/10);return u?AR_U[u]+" و"+AR_T[t]:AR_T[t]}
+  if(n<1000){const h=Math.floor(n/100),r=n%100;const H=h===1?"مائة":h===2?"مائتان":AR_U[h]+"مائة";return r?H+" و"+arWords(r):H}
+  return String(n);
+}
+/* entered marks for one student: sum of numeric inputs, or null when nothing entered */
+function orGr(s,j){const g=(s.gr&&s.gr[j])||[];const v=g.filter(x=>x!==""&&x!=null&&isFinite(+x)).map(Number);return v.length?v.reduce((a,b)=>a+b,0):null}
 function orPageHtml(O,s,i,from,cnt){
   const PER=25,mx=O.marks.reduce((a,m)=>a+(+m[1]||0),0);
   const cls=s.cls||O.cls||"";
@@ -6419,7 +6439,10 @@ function orPageHtml(O,s,i,from,cnt){
   const nums=O.marks.length;
   let rows="";
   for(let k=0;k<PER;k++){const j=from+k;
-    rows+='<tr><td>'+arNum(j+1)+'</td><td class="nm" contenteditable data-o="'+j+'">'+esc(k<cnt?(s.st[j]||""):"")+'</td>'+O.marks.map(()=>'<td></td>').join('')+'<td></td><td></td><td></td></tr>';
+    const on=k<cnt;const g=(s.gr&&s.gr[j])||[];const tot=on?orGr(s,j):null;
+    rows+='<tr><td>'+arNum(j+1)+'</td><td class="nm" contenteditable data-o="'+j+'">'+esc(on?(s.st[j]||""):"")+'</td>'+
+      O.marks.map((m,q)=>on?'<td><input class="gi" inputmode="decimal" data-o="'+j+'" data-k="'+q+'" data-max="'+m[1]+'" value="'+(g[q]==null?"":esc(g[q]))+'"></td>':'<td></td>').join('')+
+      '<td class="tot">'+(tot==null?'':arNum(tot))+'</td><td class="wd">'+(tot==null?'':arWords(tot))+'</td><td></td></tr>';
   }
   const head='<thead><tr><th rowspan="2" style="width:7%">ت</th><th rowspan="2" style="width:var(--nw)">'+esc(O.nameLbl||"اسم الطالبة")+'</th>'+
     O.marks.map(m=>'<th>'+esc(m[0])+'</th>').join('')+'<th colspan="2">المجموع</th><th rowspan="2">الملاحظات</th></tr>'+
@@ -6547,9 +6570,17 @@ function openOral(){
     eng:["اللغة الإنكليزية","Student's name",[["Reading",10],["Speaking",10],["Listening",10]]]};
   [["orNfs","nfs",11],["orRh","rh",20],["orNw","nw",34]].forEach(x=>{const e=q(x[0]);if(e)e.oninput=()=>{O[x[1]]=+e.value||x[2];save();orRender()}});
   q("orPreset").onchange=()=>{const P=ORP[q("orPreset").value];if(!P)return;
-    O.subj=P[0];O.nameLbl=P[1];O.marks=P[2].map(m=>[m[0],m[1]]);save();openOral();toast("تم تطبيق قالب "+P[0])};
+    O.subj=P[0];O.nameLbl=P[1];O.marks=P[2].map(m=>[m[0],m[1]]);O.secs.forEach(x=>{delete x.gr});save();openOral();toast("تم تطبيق قالب "+P[0])};
   q("orApply").onclick=()=>{orApplySecs(q("orSecTxt").value);ov.innerHTML="";openOral();toast("تم تطبيق الشعب")};
-  ov.addEventListener("input",ev=>{const td=ev.target.closest&&ev.target.closest("td.nm");if(td){const sec=td.closest(".orp");const s=O.secs[+sec.dataset.si];s.st[+td.dataset.o]=td.textContent.trim();save()}
+  ov.addEventListener("input",ev=>{
+    const gi=ev.target.classList&&ev.target.classList.contains("gi");
+    if(gi){const sec=ev.target.closest(".orp");const sc=O.secs[+sec.dataset.si];const j=+ev.target.dataset.o,k=+ev.target.dataset.k;
+      sc.gr=sc.gr||{};sc.gr[j]=sc.gr[j]||[];sc.gr[j][k]=ev.target.value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+      const max=+ev.target.dataset.max;ev.target.classList.toggle("over",isFinite(max)&&+sc.gr[j][k]>max);
+      const t=orGr(sc,j);const row=ev.target.closest("tr");
+      row.querySelector(".tot").textContent=t==null?"":arNum(t);row.querySelector(".wd").textContent=t==null?"":arWords(t);
+      save();return}
+    const td=ev.target.closest&&ev.target.closest("td.nm");if(td){const sec=td.closest(".orp");const s=O.secs[+sec.dataset.si];s.st[+td.dataset.o]=td.textContent.trim();save()}
     const f=ev.target.dataset&&ev.target.dataset.f;if(f&&ev.target.closest(".orp")){O[f]=ev.target.textContent.trim();save()}});
   q("orFile").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
     try{const cells=await xlsxCells(f);window.__orCells=cells;
