@@ -443,7 +443,9 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 .sc-c{text-align:center}
 .sc-emb{width:24mm;height:auto;display:block;margin:0 auto}
 .sc-sub{text-align:center;margin:2px 0 6px}
-.scf{display:inline-block;min-width:50px;border-bottom:1px dotted #000;padding:0 3px;outline:none;text-align:center}
+.scf{display:inline-block;min-width:50px;border:0;background:transparent;padding:0 3px;outline:none;text-align:center}
+.scf:focus{background:#fff8d6}
+@media print{.scf:focus{background:transparent}}
 .scf.wd{min-width:100px}.scf.nl{border:0!important;min-width:70px;background:transparent}.scf.sm{min-width:40px}
 .sc-band{background:#00ff00;text-align:center;font-weight:700;font-size:1.05em;margin:4px auto 8px;padding:2px 6px;color:#000;display:table}
 .sc-title{text-align:center;font-weight:800;font-size:1.08em;margin:6px 0}
@@ -661,7 +663,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 47</span>
+    <span class="ver" id="ver">الإصدار 48</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
