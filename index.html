@@ -672,7 +672,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 52</span>
+    <span class="ver" id="ver">الإصدار 53</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6963,7 +6963,7 @@ function scTbl(d,key){
   for(let p=0;p<pages;p++){
     let tr="";
     for(let i=0;i<per;i++){const k=p*per+i,r=rows[k]||{};
-      const hg=RH[k]?' style="height:'+RH[k]+'px"':'';
+      const hv=RH[k]||L.rh;const hg=hv?' style="height:'+hv+'px"':'';
       const cells=L.cols.map((c,ci)=>{const v=r[c]!=null?r[c]:(T.defs?T.defs(k,c):"");return '<td contenteditable data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'">'+(ci===0?'<i class="sc-rzh" contenteditable="false" data-rzh="'+k+'"></i>':'')+esc(v)+"</td>"}).join("");
       tr+='<tr'+hg+'>'+(T.num?"<td>"+arNum(k+1)+"</td>":"")+cells+"</tr>";
     }
@@ -7018,7 +7018,7 @@ function scPageOne(d,k){
   return scQa(d);
 }
 let SC_RZ=null;
-function scRzDown(e){const h=e.target.closest&&e.target.closest(".sc-rzw,.sc-rzh");if(!h)return;e.preventDefault();
+function scRzDown(e){const h=e.target.closest&&e.target.closest(".sc-rzw,.sc-rzh");if(!h)return;e.preventDefault();scSnap();
   const isW=h.classList.contains("sc-rzw");const key=h.closest("table").dataset.key;
   const el=isW?h.closest("th"):h.closest("tr");const r=el.getBoundingClientRect();
   SC_RZ={isW,key,i:isW?+h.dataset.rzw:+h.dataset.rzh,el,x:e.clientX,y:e.clientY,v0:isW?r.width:r.height,v:0};
@@ -7041,6 +7041,24 @@ function scUndo(){
   if(v==null){toast("ما في شي يرجع");return}
   try{localStorage.setItem(scKey(),v)}catch(e){}
   SC_FOC=null;scHideFloat();scRender();toast("تم الرجوع");
+}
+function scSizeBtns(k){
+  if(!SC_TBL[k])return"";
+  return '<label class="sc-sz">عرض العمود <input id="scUW" type="number" min="30" max="600" value="120"></label>'+
+    '<button type="button" class="orb sc-szb" data-d="w" data-all="0">عرض: هذا الكتاب</button>'+
+    '<button type="button" class="orb sc-szb" data-d="w" data-all="1">عرض: كل الكتب</button>'+
+    '<label class="sc-sz">ارتفاع الصف <input id="scUH" type="number" min="18" max="300" value="30"></label>'+
+    '<button type="button" class="orb sc-szb" data-d="h" data-all="0">ارتفاع: هذا الكتاب</button>'+
+    '<button type="button" class="orb sc-szb" data-d="h" data-all="1">ارتفاع: كل الكتب</button>';
+}
+function scApplySize(dim,v,all){
+  scSnap();
+  const dd=scData(),keys=all?Object.keys(SC_TBL):[SC_K];
+  keys.forEach(k=>{const L=scLayOf(dd,k);
+    if(dim==="w")L.w=L.cols.map(()=>v);
+    else{L.rh=v;if(dd.rh)dd.rh[k]={}}
+  });
+  scSave(dd);scRender();
 }
 function scHideFloat(){const f=document.getElementById("scFloat");if(f)f.hidden=true}
 function scFloat(){
@@ -7123,7 +7141,7 @@ function scRender(){
       (SC_MODE==="page"?'<button type="button" class="orb" id="scPrev"'+(idx<=0?' disabled':'')+'>›</button><button type="button" class="orb" id="scNext"'+(idx>=L.length-1?' disabled':'')+'>‹</button>':'')+
       '<button type="button" class="orb" id="scUndo">↶ رجوع</button><button type="button" class="orb" id="scPrint">🖨️</button><button type="button" class="orb" id="scPdf">📄</button><button type="button" class="orb" id="scClose">✖</button></div>';
     ctl='<div class="mhctl"><label>حجم الخط <input id="scFs" type="range" min="80" max="140" step="5" value="'+fs+'" style="width:110px"> <span id="scFsV">'+fs+'%</span></label>'+
-      '<label><input type="checkbox" id="scBold"'+(d.bold?' checked':'')+'> كتابة عريضة (ثخينة)</label>'+(SC_MODE==="page"?scEditBtns(SC_K):'')+'</div>';
+      '<label><input type="checkbox" id="scBold"'+(d.bold?' checked':'')+'> كتابة عريضة (ثخينة)</label>'+(SC_MODE==="page"?scEditBtns(SC_K)+scSizeBtns(SC_K):'')+'</div>';
     body='<div class="orpages sc-pages" id="scPages" style="--fs:'+(fs/100)+'" data-bold="'+(d.bold?1:0)+'">'+
       (SC_MODE==="all"?scAllPages(d):scPageOne(d,cur.k))+'</div>';
   }
@@ -7131,6 +7149,11 @@ function scRender(){
   const $s=(id)=>ov.querySelector("#"+id);
   $s("scClose").onclick=()=>{ov.hidden=true;scHideFloat()};
   if($s("scUndo"))$s("scUndo").onclick=scUndo;
+  ov.querySelectorAll(".sc-szb").forEach(b=>b.onclick=()=>{
+    const dim=b.dataset.d;
+    const v=dim==="w"?Math.max(30,+ov.querySelector("#scUW").value||120):Math.max(18,+ov.querySelector("#scUH").value||30);
+    scApplySize(dim,v,b.dataset.all==="1");
+  });
   if(SC_MODE==="hub"){
     ov.querySelectorAll(".sc-card").forEach(c=>c.onclick=()=>{SC_K=c.dataset.k;SC_MODE="page";scRender()});
     $s("scPrintAll").onclick=()=>{SC_MODE="all";scRender();const once=()=>{window.removeEventListener("afterprint",once);SC_MODE="hub";scRender()};window.addEventListener("afterprint",once);setTimeout(()=>window.print(),60)};
