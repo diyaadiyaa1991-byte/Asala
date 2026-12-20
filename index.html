@@ -439,6 +439,10 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 th:focus-within>.sc-rzw{display:block}
 tr:focus-within>td:first-child>.sc-rzh{display:block}
 .sc-tb th,.sc-tb td{vertical-align:middle;text-align:center}
+.sc-split{padding:0!important}
+.sc-split-wrap{display:flex;flex-direction:column;height:100%;min-height:22px}
+.sc-hf{flex:1;padding:2px 3px;min-height:11px}
+.sc-hb{border-top:1px solid #000}
 .sc-tb .al-c{text-align:center!important}.sc-tb .al-r{text-align:right!important}.sc-tb .al-l{text-align:left!important}
 .sc-rzoff .sc-rzw,.sc-rzoff .sc-rzh{display:none}
 @media print{.sc-rzw,.sc-rzh{display:none!important}}
@@ -687,7 +691,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 58</span>
+    <span class="ver" id="ver">الإصدار 59</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6975,13 +6979,13 @@ function scTbl(d,key){
   const per0=scPerOf(d,key);
   const per=T.paged?per0:Math.max(per0,rows.length);
   const pages=T.paged?Math.max(1,Math.ceil(rows.length/per)):1;
-  const th=(T.num?"<th>ت</th>":"")+L.heads.map((h,i)=>'<th class="al-'+((L.al&&L.al[L.cols[i]])||"c")+'" contenteditable data-hd="'+key+'" data-i="'+i+'"'+(W[i]?' style="width:'+W[i]+'px"':'')+'><i class="sc-rzw" contenteditable="false" data-rzw="'+i+'"></i>'+esc(h)+"</th>").join("");
+  const th=(T.num?"<th>ت</th>":"")+L.heads.map((h,i)=>{const c=L.cols[i],sp=!!(L.sp&&L.sp[c]),al='al-'+((L.al&&L.al[c])||"c"),w=W[i]?' style="width:'+W[i]+'px"':'',hd=' data-hd="'+key+'" data-i="'+i+'"',hdl='<i class="sc-rzw" contenteditable="false" data-rzw="'+i+'"></i>';if(!sp)return '<th class="'+al+'" contenteditable'+hd+w+'>'+hdl+esc(h)+'</th>';return '<th class="'+al+' sc-split"'+hd+w+'>'+hdl+'<div class="sc-split-wrap"><span class="sc-hf" contenteditable="true"'+hd+'>'+esc(h)+'</span><span class="sc-hf sc-hb" contenteditable="true"'+hd+' data-hb="1">'+esc((L.hb&&L.hb[i])||"")+'</span></div></th>'}).join("");
   let out="";
   for(let p=0;p<pages;p++){
     let tr="";
     for(let i=0;i<per;i++){const k=p*per+i,r=rows[k]||{};
       const hv=RH[k]||L.rh;const hg=hv?' style="height:'+hv+'px"':'';
-      const cells=L.cols.map((c,ci)=>{const v=r[c]!=null?r[c]:(T.defs?T.defs(k,c):"");return '<td class="al-'+((r["_"+c])||(L.al&&L.al[c])||"c")+'" contenteditable data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'">'+(ci===0?'<i class="sc-rzh" contenteditable="false" data-rzh="'+k+'"></i>':'')+esc(v)+"</td>"}).join("");
+      const cells=L.cols.map((c,ci)=>{const v=r[c]!=null?r[c]:(T.defs?T.defs(k,c):"");const sp=r["_s"+c]!=null?r["_s"+c]==="1":!!(L.sp&&L.sp[c]);const al='al-'+((r["_"+c])||(L.al&&L.al[c])||"c");const hdl=ci===0?'<i class="sc-rzh" contenteditable="false" data-rzh="'+k+'"></i>':'';const at=' data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'"';if(!sp)return '<td class="'+al+'" contenteditable'+at+'>'+hdl+esc(v)+"</td>";return '<td class="'+al+' sc-split"'+at+'>'+hdl+'<div class="sc-split-wrap"><div class="sc-hf" contenteditable="true"'+at+'>'+esc(v)+'</div><div class="sc-hf sc-hb" contenteditable="true" data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'_b">'+esc(r[c+"_b"]||"")+'</div></div></td>'}).join("");
       tr+='<tr'+hg+'>'+(T.num?"<td>"+arNum(k+1)+"</td>":"")+cells+"</tr>";
     }
     let bh='<div class="'+(T.band?'sc-band':'sc-title sc-u')+'">'+T.title+'</div>';
@@ -7183,6 +7187,7 @@ function scFloatPos(){
     '<button type="button" data-fa="colL">⬅ حرّك العمود لليسار</button><button type="button" data-fa="colR">➡ حرّك العمود لليمين</button>'+
     (row?'<button type="button" data-fa="al-c">خلية: وسط</button><button type="button" data-fa="al-r">خلية: يمين</button><button type="button" data-fa="al-l">خلية: يسار</button>':'')+
     '<button type="button" data-fa="cal-c">عمود: وسط</button><button type="button" data-fa="cal-r">عمود: يمين</button><button type="button" data-fa="cal-l">عمود: يسار</button>'+
+    (row?'<button type="button" data-fa="spc">✂ قسّم الخلية</button>':'')+'<button type="button" data-fa="spcol">✂ قسّم العمود</button>'+
     '<button type="button" data-fa="undo">↶ رجوع</button>';
   const r=t.getBoundingClientRect();
   f.style.top=Math.min(innerHeight-60,Math.max(4,r.bottom+6))+"px";
@@ -7227,6 +7232,10 @@ function scAct(a){
   }else if(a.startsWith("cal-")){
     const cid=L.cols[colIdx()];
     if(cid){L.al=L.al&&typeof L.al==="object"?L.al:{};L.al[cid]=a.slice(4)}
+  }else if(a==="spc"){
+    if(SC_FOC.r!=null&&SC_FOC.cid){while(rows.length<=SC_FOC.r)rows.push({});const rr=rows[SC_FOC.r],k2="_s"+SC_FOC.cid,cur=rr[k2]!=null?rr[k2]==="1":!!(L.sp&&L.sp[SC_FOC.cid]);rr[k2]=cur?"0":"1"}
+  }else if(a==="spcol"){
+    const cid=L.cols[colIdx()];if(cid){L.sp=L.sp&&typeof L.sp==="object"?L.sp:{};L.sp[cid]=!L.sp[cid]}
   }else if(a==="col+"){
     const idx=colIdx()+1;
     L.cols.splice(idx,0,"x"+Date.now().toString(36));L.heads.splice(idx,0,"عمود جديد");
@@ -7298,7 +7307,7 @@ function scRender(){
     else if(t.dataset&&t.dataset.pl!=null){const i=+t.dataset.pl;dd.pl[i]=dd.pl[i]||{};dd.pl[i][t.dataset.c]=t.textContent.trim()}
     else if(t.dataset&&t.dataset.tb!=null){const rows=scRowsOf(dd,t.dataset.tb),i=+t.dataset.r;rows[i]=rows[i]||{};rows[i][t.dataset.c]=t.textContent.trim()}
     else if(t.dataset&&t.dataset.mt!=null){dd.mt=dd.mt&&typeof dd.mt==="object"?dd.mt:{};const m=dd.mt[t.dataset.mt]=dd.mt[t.dataset.mt]||{};const v=t.textContent.trim();m[t.dataset.f]=v;ov.querySelectorAll('[data-mt="'+t.dataset.mt+'"][data-f="'+t.dataset.f+'"]').forEach(x=>{if(x!==t)x.textContent=v})}
-    else if(t.dataset&&t.dataset.hd!=null){const L=scLayOf(dd,t.dataset.hd);L.heads[+t.dataset.i]=t.textContent.trim()}
+    else if(t.dataset&&t.dataset.hd!=null){const L=scLayOf(dd,t.dataset.hd),v=t.textContent.trim();if(t.dataset.hb!=null){L.hb=L.hb&&typeof L.hb==='object'?L.hb:{};L.hb[+t.dataset.i]=v}else L.heads[+t.dataset.i]=v}
     else return;
     scSave(dd);
   };
