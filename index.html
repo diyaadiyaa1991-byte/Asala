@@ -663,7 +663,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 48</span>
+    <span class="ver" id="ver">الإصدار 49</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6868,7 +6868,7 @@ const SC_RULES=["1ـ قراءة نص قرار ( 132 ) لسنة 1996 الخاص �
 const SC_REG=[["اولا :",""],["","أ/ يعاقب بالحبس مدة لا تقل عن سنة كل من سرب او افشى او ذاع او تداول بصورة غير مشروعة اسئلة الامتحانات المدرسية النهائية او اسئلة الامتحانات العامة"],["","ب / تكون عقوبة السجن مدة لا تزيد عن سنة اذا كانت الجريمة المنصوص عليها في القوانين ( أ ـ ب ) من هذا البند نشأت عن تقصير او اهمال"],["ثانيا:",""],["","يعاقب بالحبس مدة لا تقل عن سنة ولأتزيد ثلاث سنوات كل من ساعد على الغش في الامتحانات المدرسية النهائية او سهل القيام بها"],["","ب ـ لا تسري احكام الفقرة ( أ) من هذا البند على الطلاب الذين يرتكبون الغش داخل القاعة الامتحانية وتطبق بحقهم احكام الانظمة المدرسية"],["ثالثا :",""],["","يعاقب بالسجن مدة لا تزيد على سبع سنوات كل من تلاعب بالدفاتر الامتحانية او بالسجلات المدرسية الخاصة بدرجاتها كتبديل اغلفتها او سحب اوراق منها او اضافة اوراق اليها او تحريف درجاتها او استبدالها"],["رابعا :","تعتبر الجرائم العمدية المنصوص عليها من هذا القرار جرائم مخلة بالشرف"]];
 const SC_INS=["ـ تبدأ الامتحانات التحريرية اعتبارا من يوم الثلاثاء الموافق {idate}","ـ تكون الامتحانات الشفوية قبل الامتحانات التحريرية وضمن الدروس اليومية","ـ اذا صادف في يوم الامتحان عطله رسمية يؤجل الامتحان الى اليوم الذي يليه","ـ لا يجوز لأي شخص الاطلاع على الاسئلة الامتحانية وتحفظ في خزان مدير المدرسة وبالتعاون مع اعضاء اللجنة الامتحانية","ـ تهيئة القاعات والقطاعات الامتحانية من قبل اللجنة الامتحانية","ـ تهيئة رسم خارطة جلوس الطلبة في القاعات والقطاعات الامتحانية مع وضعها في مكان بارز واعلانها لتمكين الطلبة من الاستدلال على اماكن جلوسهم في القاعات","ـ يكون فحص الدفاتر الامتحانية داخل المدرسة من قبل لجان الفحص والتدقيق","ـ التأكيد على سرية فحص الدفاتر الامتحانية"];
 const SC_DEF={year:"2022 / 2023",round:"الدور الأول",idate:"25 / 1 / 2022"};
-const SC_DL_PER=20, SC_PL_N=15;
+const SC_PL_N=15;
 function scData(){
   let d=null;try{d=JSON.parse(localStorage.getItem((typeof KEY!=="undefined"?KEY:"asala")+"-sc")||"null")}catch(e){}
   if(!d||typeof d!=="object")d={};
@@ -6922,35 +6922,53 @@ function scInstr(d){
     '<p class="sc-p">نحن الموقعون ادناه مدير ومعاوني ومراقبي ( '+scF(d,"pledgeFor","wd")+' ) وجب علينا الالتزام بالتعليمات والأنظمة الأمتحانية المبلغة الينا في المحضر وعلى قرار( 132)</p>'+
     '<table class="sc-tb sc-pl"><thead><tr><th>ت</th><th>اسم المراقب</th><th>التوقيع</th><th>ت</th><th>الاسم</th><th>التوقيع</th></tr></thead><tbody>'+pl+'</tbody></table>');
 }
-const SC_PAG={abs:12,dlm:12,dlf:20,qa:10};
-const SC_FIX={part:5,com:8,dist:25};
 const SC_PART_L=["الاول متوسط","الثاني متوسط","الرابع الاعدادي","الخامس الاعدادي","العدد الكلي"];
 const SC_DAYS=["السبت","الخميس","الاربعاء","الثلاثاء","الاثنين","الاحد","السبت","الخميس"];
+const SC_C7=["c0","c1","c2","c3","c4","c5","c6"];
+const SC_TBL={
+  part:{per:5,title:"الموضوع / إعداد طالب المدرسة<br>المشتركين في الامتحانات",heads:["الصف","عدد الطالب"],cols:["c0","c1"],defs:(k,c)=>c==="c0"?SC_PART_L[k]:""},
+  com:{num:true,per:8,title:"الموضوع / أسماء اللجنة التدقيقية",heads:["الاسم الثلاثي","العنوان الوظيفي","المنصب","التوقيع"],cols:["c0","c1","c2","c3"],defs:(k,c)=>c==="c2"?(k===0?"رئيس اللجنة":"عضوا"):""},
+  dist:{num:true,per:25,title:"توزيع المراقبات اثناء الامتحانات<br><span class='sc-u2'>ايام الامتحانات</span>",heads:SC_DAYS.slice(),cols:["c0","c1","c2","c3","c4","c5","c6","c7"]},
+  abs:{paged:true,per:12,head:false,band:true,title:"غيابات الطلبة في الامتحانات",heads:["اليوم والتأريخ","الصف","المادة","رقم القاعة","القطاع","اسم المراقب","التوقيع"],cols:SC_C7},
+  dlm:{paged:true,per:12,head:false,band:true,title:"تسليم واستلام الدفاتر الامتحانية للمراقبين",heads:["اليوم والتأريخ","رقم القاعة","اسم المراقب","عدد الدفاتر قبل الامتحان","عدد الدفاتر بعد الامتحان","اسم المستلم","التوقيع"],cols:SC_C7},
+  dlf:{paged:true,per:20,head:false,band:true,title:"تسليم واستلام الدفاتر الامتحانية بين الادارة والفاحصين",heads:["اليوم والتأريخ","المادة","الصف","عدد الدفاتر","اسم الفاحص","التوقيع","استلام اللجنة للدفاتر وتوقيعه"],cols:SC_C7},
+  qa:{paged:true,per:10,head:false,band:true,title:"استالم الاسئلة واالجوبة",heads:["اليوم والتأريخ","الصف","المادة","الاسئلة","الاجوبة","اسم المدرس","توقيع المدير وتوقيعه"],cols:SC_C7}
+};
 function scRowsOf(d,key){if(key==="dlf")return d.dl;if(!Array.isArray(d.tb[key]))d.tb[key]=[];return d.tb[key]}
-function scTbl(d,key,o){
-  const rows=scRowsOf(d,key),per=o.per;
-  const pages=o.paged?Math.max(1,Math.ceil(rows.length/per)):1;
+function scLayOf(d,key){
+  d.lay=d.lay&&typeof d.lay==="object"?d.lay:{};
+  if(!d.lay[key]){const T=SC_TBL[key];d.lay[key]={heads:T.heads.slice(),cols:T.cols.slice()}}
+  return d.lay[key];
+}
+function scTbl(d,key){
+  const T=SC_TBL[key];
+  const L=d.lay&&d.lay[key]?d.lay[key]:{heads:T.heads,cols:T.cols};
+  const rows=scRowsOf(d,key);
+  const per=T.paged?T.per:Math.max(T.per,rows.length);
+  const pages=T.paged?Math.max(1,Math.ceil(rows.length/per)):1;
+  const th=(T.num?"<th>ت</th>":"")+L.heads.map((h,i)=>'<th contenteditable data-hd="'+key+'" data-i="'+i+'">'+esc(h)+"</th>").join("");
   let out="";
   for(let p=0;p<pages;p++){
     let tr="";
     for(let i=0;i<per;i++){const k=p*per+i,r=rows[k]||{};
-      tr+="<tr>"+(o.num?"<td>"+arNum(k+1)+"</td>":"")+o.cols.map(c=>{const v=r[c]!=null?r[c]:(o.defs?o.defs(k,c):"");return '<td contenteditable data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'">'+esc(v)+"</td>"}).join("")+"</tr>";
+      tr+="<tr>"+(T.num?"<td>"+arNum(k+1)+"</td>":"")+L.cols.map(c=>{const v=r[c]!=null?r[c]:(T.defs?T.defs(k,c):"");return '<td contenteditable data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'">'+esc(v)+"</td>"}).join("")+"</tr>";
     }
-    out+=scPageHtml(d,(o.head===false?'':scHeadBlock(d))+'<div class="'+(o.band?'sc-band':'sc-title sc-u')+'">'+o.title+'</div><table class="sc-tb"><thead><tr>'+(o.num?"<th>ت</th>":"")+o.heads.map(h=>"<th>"+h+"</th>").join("")+"</tr></thead><tbody>"+tr+"</tbody></table>"+(pages>1?'<div class="sc-pg">صفحة '+arNum(p+1)+" من "+arNum(pages)+"</div>":""));
+    out+=scPageHtml(d,(T.head===false?'':scHeadBlock(d))+'<div class="'+(T.band?'sc-band':'sc-title sc-u')+'">'+T.title+'</div><table class="sc-tb"><thead><tr>'+th+"</tr></thead><tbody>"+tr+"</tbody></table>"+(pages>1?'<div class="sc-pg">صفحة '+arNum(p+1)+" من "+arNum(pages)+"</div>":""));
   }
   return out;
 }
-const SC_C7=["c0","c1","c2","c3","c4","c5","c6"];
-function scPart(d){return scTbl(d,"part",{per:5,title:"الموضوع / إعداد طالب المدرسة<br>المشتركين في الامتحانات",heads:["الصف","عدد الطالب"],cols:["c0","c1"],defs:(k,c)=>c==="c0"?SC_PART_L[k]:""})}
-function scCom(d){return scTbl(d,"com",{per:8,num:true,title:"الموضوع / أسماء اللجنة التدقيقية",heads:["الاسم الثلاثي","العنوان الوظيفي","المنصب","التوقيع"],cols:["c0","c1","c2","c3"],defs:(k,c)=>c==="c2"?(k===0?"رئيس اللجنة":"عضوا"):""})}
-function scDist(d){
-  const dh=Array.isArray(d.tb.distH)&&d.tb.distH.length===8?d.tb.distH:SC_DAYS;
-  return scTbl(d,"dist",{per:25,num:true,title:"توزيع المراقبات اثناء الامتحانات<br><span class='sc-u2'>ايام الامتحانات</span>",heads:dh.map((h,i)=>'<span contenteditable data-th="'+i+'">'+esc(h)+"</span>"),cols:["c0","c1","c2","c3","c4","c5","c6","c7"]});
+function scEditBtns(k){
+  const T=SC_TBL[k];if(!T)return"";
+  return (T.paged?'<button type="button" class="orb" id="scAddPg">+ صفحة</button>':'<button type="button" class="orb" id="scAddRow">+ سطر</button>')+
+    '<button type="button" class="orb" id="scAddCol">+ عمود</button><button type="button" class="orb" id="scDelCol">− عمود</button>';
 }
-function scAbs(d){return scTbl(d,"abs",{per:SC_PAG.abs,paged:true,head:false,band:true,title:"غيابات الطلبة في الامتحانات",heads:["اليوم والتأريخ","الصف","المادة","رقم القاعة","رقم الطالب الغائب","اسم المراقب","التوقيع"],cols:SC_C7})}
-function scDlm(d){return scTbl(d,"dlm",{per:SC_PAG.dlm,paged:true,head:false,band:true,title:"تسليم واستلام الدفاتر الامتحانية للمراقبين",heads:["اليوم والتأريخ","رقم القاعة","اسم المراقب","عدد الدفاتر قبل الامتحان","عدد الدفاتر بعد الامتحان","اسم المستلم","التوقيع"],cols:SC_C7})}
-function scDlf(d){return scTbl(d,"dlf",{per:SC_PAG.dlf,paged:true,head:false,band:true,title:"تسليم واستلام الدفاتر الامتحانية بين الادارة والفاحصين",heads:["اليوم والتأريخ","المادة","الصف","عدد الدفاتر","اسم الفاحص","التوقيع","استلام اللجنة للدفاتر وتوقيعه"],cols:SC_C7})}
-function scQa(d){return scTbl(d,"qa",{per:SC_PAG.qa,paged:true,head:false,band:true,title:"استالم الاسئلة واالجوبة",heads:["اليوم والتأريخ","الصف","المادة","الاسئلة","الاجوبة","اسم المدرس","توقيع المدير وتوقيعه"],cols:SC_C7})}
+function scPart(d){return scTbl(d,"part")}
+function scCom(d){return scTbl(d,"com")}
+function scDist(d){return scTbl(d,"dist")}
+function scAbs(d){return scTbl(d,"abs")}
+function scDlm(d){return scTbl(d,"dlm")}
+function scDlf(d){return scTbl(d,"dlf")}
+function scQa(d){return scTbl(d,"qa")}
 function scAllPages(d){return scList(d).map(x=>scPageOne(d,x.k)).join("")}
 let SC_MODE="hub",SC_K="cover";
 const SC_LIST=[
@@ -6967,7 +6985,7 @@ const SC_LIST=[
   {k:"qa",t:"استلام الأسئلة والأجوبة",ic:"📨",sub:"استلام الأسئلة والأجوبة"}];
 function scList(d){
   return SC_LIST.map(x=>{
-    if(SC_PAG[x.k]){const n=Math.max(1,Math.ceil(scRowsOf(d,x.k).length/SC_PAG[x.k]));return Object.assign({},x,{sub:arNum(n)+" صفحة — "+x.sub})}
+    if(SC_TBL[x.k]&&SC_TBL[x.k].paged){const n=Math.max(1,Math.ceil(scRowsOf(d,x.k).length/SC_TBL[x.k].per));return Object.assign({},x,{sub:arNum(n)+" صفحة — "+x.sub})}
     return x;
   });
 }
@@ -7001,9 +7019,9 @@ function scRender(){
     const title=SC_MODE==="all"?"كل الصفحات":cur.t;
     bar='<div class="orbar sc-top"><button type="button" class="orb" id="scBack">→ الصفحات</button><b>'+esc(title)+'</b><span class="sc-sp"></span>'+
       (SC_MODE==="page"?'<button type="button" class="orb" id="scPrev"'+(idx<=0?' disabled':'')+'>›</button><button type="button" class="orb" id="scNext"'+(idx>=L.length-1?' disabled':'')+'>‹</button>':'')+
-      (SC_PAG[cur.k]&&SC_MODE==="page"?'<button type="button" class="orb" id="scAddPg">+ صفحة</button>':'')+'<button type="button" class="orb" id="scPrint">🖨️</button><button type="button" class="orb" id="scPdf">📄</button><button type="button" class="orb" id="scClose">✖</button></div>';
+      '<button type="button" class="orb" id="scPrint">🖨️</button><button type="button" class="orb" id="scPdf">📄</button><button type="button" class="orb" id="scClose">✖</button></div>';
     ctl='<div class="mhctl"><label>حجم الخط <input id="scFs" type="range" min="80" max="140" step="5" value="'+fs+'" style="width:110px"> <span id="scFsV">'+fs+'%</span></label>'+
-      '<label><input type="checkbox" id="scBold"'+(d.bold?' checked':'')+'> كتابة عريضة (ثخينة)</label></div>';
+      '<label><input type="checkbox" id="scBold"'+(d.bold?' checked':'')+'> كتابة عريضة (ثخينة)</label>'+(SC_MODE==="page"?scEditBtns(SC_K):'')+'</div>';
     body='<div class="orpages sc-pages" id="scPages" style="--fs:'+(fs/100)+'" data-bold="'+(d.bold?1:0)+'">'+
       (SC_MODE==="all"?scAllPages(d):scPageOne(d,cur.k))+'</div>';
   }
@@ -7017,7 +7035,10 @@ function scRender(){
   }else{
     $s("scBack").onclick=()=>{SC_MODE="hub";scRender()};
     $s("scPdf").onclick=scPdf;
-    if($s("scAddPg"))$s("scAddPg").onclick=()=>{const dd=scData(),rows=scRowsOf(dd,SC_K),per=SC_PAG[SC_K];const n=Math.max(1,Math.ceil(rows.length/per));while(rows.length<(n+1)*per)rows.push({});scSave(dd);scRender()};
+    if($s("scAddPg"))$s("scAddPg").onclick=()=>{const dd=scData(),rows=scRowsOf(dd,SC_K),per=SC_TBL[SC_K].per;const n=Math.max(1,Math.ceil(rows.length/per));while(rows.length<(n+1)*per)rows.push({});scSave(dd);scRender()};
+    if($s("scAddRow"))$s("scAddRow").onclick=()=>{const dd=scData(),rows=scRowsOf(dd,SC_K),need=Math.max(SC_TBL[SC_K].per,rows.length)+1;while(rows.length<need)rows.push({});scSave(dd);scRender()};
+    if($s("scAddCol"))$s("scAddCol").onclick=()=>{const dd=scData(),L=scLayOf(dd,SC_K);L.cols.push("x"+Date.now().toString(36));L.heads.push("عمود جديد");scSave(dd);scRender()};
+    if($s("scDelCol"))$s("scDelCol").onclick=()=>{const dd=scData(),L=scLayOf(dd,SC_K);if(L.cols.length>1){L.cols.pop();L.heads.pop();scSave(dd);scRender()}};
     $s("scPrint").onclick=()=>window.print();
     if($s("scPrev"))$s("scPrev").onclick=()=>{const i=L.findIndex(x=>x.k===SC_K);if(i>0){SC_K=L[i-1].k;scRender()}};
     if($s("scNext"))$s("scNext").onclick=()=>{const i=L.findIndex(x=>x.k===SC_K);if(i<L.length-1){SC_K=L[i+1].k;scRender()}};
@@ -7030,7 +7051,7 @@ function scRender(){
     }
     else if(t.dataset&&t.dataset.pl!=null){const i=+t.dataset.pl;dd.pl[i]=dd.pl[i]||{};dd.pl[i][t.dataset.c]=t.textContent.trim()}
     else if(t.dataset&&t.dataset.tb!=null){const rows=scRowsOf(dd,t.dataset.tb),i=+t.dataset.r;rows[i]=rows[i]||{};rows[i][t.dataset.c]=t.textContent.trim()}
-    else if(t.dataset&&t.dataset.th!=null){if(!Array.isArray(dd.tb.distH))dd.tb.distH=SC_DAYS.slice();dd.tb.distH[+t.dataset.th]=t.textContent.trim()}
+    else if(t.dataset&&t.dataset.hd!=null){const L=scLayOf(dd,t.dataset.hd);L.heads[+t.dataset.i]=t.textContent.trim()}
     else return;
     scSave(dd);
   };
