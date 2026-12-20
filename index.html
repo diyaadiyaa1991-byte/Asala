@@ -433,6 +433,8 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 @media (max-width:520px){.sc-hero{flex-direction:column;align-items:flex-start}.sc-grid{grid-template-columns:repeat(2,1fr);gap:10px}.sc-card{padding:14px 10px 10px}.sc-card p{min-height:0}}
 /* attendance-control register (سجل السيطرة) */
 .scp{width:210mm;height:297mm;box-sizing:border-box;padding:10mm 13mm;background:#fff;color:#000;margin:0 auto 12px;overflow:hidden;box-shadow:0 2px 10px rgb(0 0 0/.15);font-family:"Traditional Arabic","Simplified Arabic","Amiri","Noto Naskh Arabic",serif;font-size:calc(13px * var(--fs,1));line-height:1.75}
+.sc-pg{font-size:11px;text-align:center;margin-top:8px;color:#444}
+.sc-u2{font-size:.9em}
 .sc-pages[data-bold="1"] .scp{font-weight:700;-webkit-text-stroke:.3px #000}
 .sc-pages[data-bold="1"] .scp *{font-weight:700!important}
 .sc-bis{text-align:center;font-family:"Amiri","Noto Naskh Arabic",serif;font-size:1.25em}
@@ -6867,11 +6869,10 @@ const SC_DL_PER=20, SC_PL_N=15;
 function scData(){
   let d=null;try{d=JSON.parse(localStorage.getItem((typeof KEY!=="undefined"?KEY:"asala")+"-sc")||"null")}catch(e){}
   if(!d||typeof d!=="object")d={};
-  d.f=d.f||{};d.pl=Array.isArray(d.pl)?d.pl:[];d.dl=Array.isArray(d.dl)?d.dl:[];
+  d.f=d.f||{};d.pl=Array.isArray(d.pl)?d.pl:[];d.dl=Array.isArray(d.dl)?d.dl:[];d.tb=d.tb&&typeof d.tb==="object"?d.tb:{};
   return d;
 }
 function scSave(d){try{localStorage.setItem((typeof KEY!=="undefined"?KEY:"asala")+"-sc",JSON.stringify(d))}catch(e){}}
-function scDl(d){const n=Math.max(1,Math.ceil(d.dl.length/SC_DL_PER));return n}
 function scPageHtml(d,inner,extraCls){
   return '<section class="scp'+(extraCls?' '+extraCls:'')+'">'+inner+'</section>';
 }
@@ -6918,39 +6919,67 @@ function scInstr(d){
     '<p class="sc-p">نحن الموقعون ادناه مدير ومعاوني ومراقبي ( '+scF(d,"pledgeFor","wd")+' ) وجب علينا الالتزام بالتعليمات والأنظمة الأمتحانية المبلغة الينا في المحضر وعلى قرار( 132)</p>'+
     '<table class="sc-tb sc-pl"><thead><tr><th>ت</th><th>اسم المراقب</th><th>التوقيع</th><th>ت</th><th>الاسم</th><th>التوقيع</th></tr></thead><tbody>'+pl+'</tbody></table>');
 }
-function scDelivery(d,pg){
-  const start=pg*SC_DL_PER;let rows='';
-  for(let i=0;i<SC_DL_PER;i++){const k=start+i,r=d.dl[k]||{};
-    rows+='<tr>'+['c0','c1','c2','c3','c4','c5','c6'].map(c=>'<td contenteditable data-dl="'+k+'" data-c="'+c+'">'+esc(r[c]||"")+'</td>').join('')+'</tr>';
+const SC_PAG={abs:12,dlm:12,dlf:20,qa:10};
+const SC_FIX={part:5,com:8,dist:25};
+const SC_PART_L=["الاول متوسط","الثاني متوسط","الرابع الاعدادي","الخامس الاعدادي","العدد الكلي"];
+const SC_DAYS=["السبت","الخميس","الاربعاء","الثلاثاء","الاثنين","الاحد","السبت","الخميس"];
+function scRowsOf(d,key){if(key==="dlf")return d.dl;if(!Array.isArray(d.tb[key]))d.tb[key]=[];return d.tb[key]}
+function scTbl(d,key,o){
+  const rows=scRowsOf(d,key),per=o.per;
+  const pages=o.paged?Math.max(1,Math.ceil(rows.length/per)):1;
+  let out="";
+  for(let p=0;p<pages;p++){
+    let tr="";
+    for(let i=0;i<per;i++){const k=p*per+i,r=rows[k]||{};
+      tr+="<tr>"+(o.num?"<td>"+arNum(k+1)+"</td>":"")+o.cols.map(c=>{const v=r[c]!=null?r[c]:(o.defs?o.defs(k,c):"");return '<td contenteditable data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'">'+esc(v)+"</td>"}).join("")+"</tr>";
+    }
+    out+=scPageHtml(d,scHeadBlock(d)+'<div class="sc-title sc-u">'+o.title+'</div><table class="sc-tb"><thead><tr>'+(o.num?"<th>ت</th>":"")+o.heads.map(h=>"<th>"+h+"</th>").join("")+"</tr></thead><tbody>"+tr+"</tbody></table>"+(pages>1?'<div class="sc-pg">صفحة '+arNum(p+1)+" من "+arNum(pages)+"</div>":""));
   }
-  return scPageHtml(d,scHeadBlock(d)+
-    '<div class="sc-title sc-u">تسليم واستلام الدفاتر الامتحانية بين الادارة والفاحصين</div>'+
-    '<table class="sc-tb sc-dl"><thead><tr><th>اليوم والتاريخ</th><th>المادة</th><th>الصف</th><th>عدد الدفاتر</th><th>اسم الفاحص</th><th>التوقيع</th><th>استلام اللجنة للدفاتر وتوقيعه</th></tr></thead><tbody>'+rows+'</tbody></table>');
+  return out;
 }
-function scAllPages(d){
-  let h=scCover(d)+scMinutes(d)+scReg(d)+scInstr(d);
-  const n=scDl(d);for(let p=0;p<n;p++)h+=scDelivery(d,p);
-  return h;
+const SC_C7=["c0","c1","c2","c3","c4","c5","c6"];
+function scPart(d){return scTbl(d,"part",{per:5,title:"الموضوع / إعداد طالب المدرسة<br>المشتركين في الامتحانات",heads:["الصف","عدد الطالب"],cols:["c0","c1"],defs:(k,c)=>c==="c0"?SC_PART_L[k]:""})}
+function scCom(d){return scTbl(d,"com",{per:8,num:true,title:"الموضوع / أسماء اللجنة التدقيقية",heads:["الاسم الثلاثي","العنوان الوظيفي","المنصب","التوقيع"],cols:["c0","c1","c2","c3"],defs:(k,c)=>c==="c2"?(k===0?"رئيس اللجنة":"عضوا"):""})}
+function scDist(d){
+  const dh=Array.isArray(d.tb.distH)&&d.tb.distH.length===8?d.tb.distH:SC_DAYS;
+  return scTbl(d,"dist",{per:25,num:true,title:"توزيع المراقبات اثناء الامتحانات<br><span class='sc-u2'>ايام الامتحانات</span>",heads:dh.map((h,i)=>'<span contenteditable data-th="'+i+'">'+esc(h)+"</span>"),cols:["c0","c1","c2","c3","c4","c5","c6","c7"]});
 }
+function scAbs(d){return scTbl(d,"abs",{per:SC_PAG.abs,paged:true,title:"غيابات الطلبة في الامتحانات",heads:["اليوم والتأريخ","الصف","المادة","رقم القاعة","رقم الطالب الغائب","اسم المراقب","التوقيع"],cols:SC_C7})}
+function scDlm(d){return scTbl(d,"dlm",{per:SC_PAG.dlm,paged:true,title:"تسليم واستلام الدفاتر الامتحانية للمراقبين",heads:["اليوم والتأريخ","رقم القاعة","اسم المراقب","عدد الدفاتر قبل الامتحان","عدد الدفاتر بعد الامتحان","اسم المستلم","التوقيع"],cols:SC_C7})}
+function scDlf(d){return scTbl(d,"dlf",{per:SC_PAG.dlf,paged:true,title:"تسليم واستلام الدفاتر الامتحانية بين الادارة والفاحصين",heads:["اليوم والتأريخ","المادة","الصف","عدد الدفاتر","اسم الفاحص","التوقيع","استلام اللجنة للدفاتر وتوقيعه"],cols:SC_C7})}
+function scQa(d){return scTbl(d,"qa",{per:SC_PAG.qa,paged:true,title:"استالم الاسئلة واالجوبة",heads:["اليوم والتأريخ","الصف","المادة","الاسئلة","الاجوبة","اسم المدرس","توقيع المدير وتوقيعه"],cols:SC_C7})}
+function scAllPages(d){return scList(d).map(x=>scPageOne(d,x.k)).join("")}
 let SC_MODE="hub",SC_K="cover";
+const SC_LIST=[
+  {k:"cover",t:"الغلاف",ic:"📜",sub:"الشعار والعنوان والسنة"},
+  {k:"min",t:"محضر الاجتماع",ic:"📝",sub:"الكليشة والبنود التسعة"},
+  {k:"reg",t:"نص القرار 132",ic:"⚖️",sub:"الفقرات أولاً إلى رابعاً"},
+  {k:"ins",t:"التعليمات والتعهد",ic:"📋",sub:"البنود الثمانية وجدول المراقبين"},
+  {k:"part",t:"المشتركين في الامتحانات",ic:"👥",sub:"عدد الطلبة لكل صف"},
+  {k:"com",t:"أسماء اللجنة التدقيقية",ic:"🧾",sub:"رئيس اللجنة والأعضاء"},
+  {k:"dist",t:"توزيع المراقبات",ic:"🗓️",sub:"الأيام والمراقبون"},
+  {k:"abs",t:"غيابات الطلبة",ic:"🚫",sub:"سجل غياب الطلبة"},
+  {k:"dlm",t:"تسليم للمراقبين",ic:"📦",sub:"استلام الدفاتر من المراقبين"},
+  {k:"dlf",t:"تسليم بين الادارة والفاحصين",ic:"🗂️",sub:"تسليم الدفاتر للفاحصين"},
+  {k:"qa",t:"استلام الأسئلة والأجوبة",ic:"📨",sub:"استلام الأسئلة والأجوبة"}];
 function scList(d){
-  const n=scDl(d);
-  const L=[{k:"cover",t:"الغلاف",ic:"📜",sub:"الشعار والعنوان والسنة"},
-    {k:"min",t:"محضر الاجتماع",ic:"📝",sub:"الكليشة والبنود التسعة"},
-    {k:"reg",t:"نص القرار 132",ic:"⚖️",sub:"الفقرات أولاً إلى رابعاً"},
-    {k:"ins",t:"التعليمات والتعهد",ic:"📋",sub:"البنود الثمانية وجدول المراقبين"}];
-  for(let i=0;i<n;i++){
-    let filled=0;for(let r=0;r<SC_DL_PER;r++){const x=d.dl[i*SC_DL_PER+r]||{};if(Object.values(x).some(v=>v&&String(v).trim()))filled++}
-    L.push({k:"dl"+i,t:"تسليم واستلام "+arNum(i+1),ic:"🗂️",sub:arNum(filled)+" من "+arNum(SC_DL_PER)+" سطر مكتوب"});
-  }
-  return L;
+  return SC_LIST.map(x=>{
+    if(SC_PAG[x.k]){const n=Math.max(1,Math.ceil(scRowsOf(d,x.k).length/SC_PAG[x.k]));return Object.assign({},x,{sub:arNum(n)+" صفحة — "+x.sub})}
+    return x;
+  });
 }
 function scPageOne(d,k){
   if(k==="cover")return scCover(d);
   if(k==="min")return scMinutes(d);
   if(k==="reg")return scReg(d);
   if(k==="ins")return scInstr(d);
-  return scDelivery(d,+k.slice(2));
+  if(k==="part")return scPart(d);
+  if(k==="com")return scCom(d);
+  if(k==="dist")return scDist(d);
+  if(k==="abs")return scAbs(d);
+  if(k==="dlm")return scDlm(d);
+  if(k==="dlf")return scDlf(d);
+  return scQa(d);
 }
 function openSC(){SC_MODE="hub";scRender()}
 function scRender(){
@@ -6963,13 +6992,13 @@ function scRender(){
     const cards=L.map((x,i)=>'<button type="button" class="sc-card" data-k="'+x.k+'"><span class="sc-num">'+arNum(i+1)+'</span><span class="sc-ico">'+x.ic+'</span><h4>'+esc(x.t)+'</h4><p>'+esc(x.sub)+'</p><span class="sc-go">فتح ‹</span></button>').join("");
     bar='<div class="orbar sc-top"><b>📑 سجل السيطرة الامتحانية</b><span class="sc-sp"></span><button type="button" class="orb" id="scPrintAll">🖨️ طباعة الكل</button><button type="button" class="orb" id="scPdfAll">📄 PDF الكل</button><button type="button" class="orb" id="scClose">✖ إغلاق</button></div>';
     body='<div class="sc-hub"><div class="sc-hero"><div><div class="sc-hero-t">سجل السيطرة الامتحانية</div><div class="sc-hero-s">اختر الصفحة اللي تحتاجها. كل صفحة تنفتح وتتعدل وتنطبع لوحدها.</div></div><div class="sc-hero-n">'+arNum(L.length)+' صفحة</div></div>'+
-      '<div class="sc-grid">'+cards+'</div><div class="sc-addrow"><button type="button" class="sc-add" id="scAdd">+ إضافة صفحة تسليم</button></div></div>';
+      '<div class="sc-grid">'+cards+'</div></div>';
   }else{
     const idx=Math.max(0,L.findIndex(x=>x.k===SC_K));const cur=L[idx];
     const title=SC_MODE==="all"?"كل الصفحات":cur.t;
     bar='<div class="orbar sc-top"><button type="button" class="orb" id="scBack">→ الصفحات</button><b>'+esc(title)+'</b><span class="sc-sp"></span>'+
       (SC_MODE==="page"?'<button type="button" class="orb" id="scPrev"'+(idx<=0?' disabled':'')+'>›</button><button type="button" class="orb" id="scNext"'+(idx>=L.length-1?' disabled':'')+'>‹</button>':'')+
-      '<button type="button" class="orb" id="scPrint">🖨️</button><button type="button" class="orb" id="scPdf">📄</button><button type="button" class="orb" id="scClose">✖</button></div>';
+      (SC_PAG[cur.k]&&SC_MODE==="page"?'<button type="button" class="orb" id="scAddPg">+ صفحة</button>':'')+'<button type="button" class="orb" id="scPrint">🖨️</button><button type="button" class="orb" id="scPdf">📄</button><button type="button" class="orb" id="scClose">✖</button></div>';
     ctl='<div class="mhctl"><label>حجم الخط <input id="scFs" type="range" min="80" max="140" step="5" value="'+fs+'" style="width:110px"> <span id="scFsV">'+fs+'%</span></label>'+
       '<label><input type="checkbox" id="scBold"'+(d.bold?' checked':'')+'> كتابة عريضة (ثخينة)</label></div>';
     body='<div class="orpages sc-pages" id="scPages" style="--fs:'+(fs/100)+'" data-bold="'+(d.bold?1:0)+'">'+
@@ -6980,12 +7009,12 @@ function scRender(){
   $s("scClose").onclick=()=>{ov.hidden=true};
   if(SC_MODE==="hub"){
     ov.querySelectorAll(".sc-card").forEach(c=>c.onclick=()=>{SC_K=c.dataset.k;SC_MODE="page";scRender()});
-    $s("scAdd").onclick=()=>{const dd=scData();const n=scDl(dd)*SC_DL_PER;while(dd.dl.length<n+SC_DL_PER)dd.dl.push({});scSave(dd);scRender()};
     $s("scPrintAll").onclick=()=>{SC_MODE="all";scRender();const once=()=>{window.removeEventListener("afterprint",once);SC_MODE="hub";scRender()};window.addEventListener("afterprint",once);setTimeout(()=>window.print(),60)};
     $s("scPdfAll").onclick=async()=>{SC_MODE="all";scRender();await new Promise(r=>setTimeout(r,250));await scPdf();SC_MODE="hub";scRender()};
   }else{
     $s("scBack").onclick=()=>{SC_MODE="hub";scRender()};
     $s("scPdf").onclick=scPdf;
+    if($s("scAddPg"))$s("scAddPg").onclick=()=>{const dd=scData(),rows=scRowsOf(dd,SC_K),per=SC_PAG[SC_K];const n=Math.max(1,Math.ceil(rows.length/per));while(rows.length<(n+1)*per)rows.push({});scSave(dd);scRender()};
     $s("scPrint").onclick=()=>window.print();
     if($s("scPrev"))$s("scPrev").onclick=()=>{const i=L.findIndex(x=>x.k===SC_K);if(i>0){SC_K=L[i-1].k;scRender()}};
     if($s("scNext"))$s("scNext").onclick=()=>{const i=L.findIndex(x=>x.k===SC_K);if(i<L.length-1){SC_K=L[i+1].k;scRender()}};
@@ -6997,7 +7026,8 @@ function scRender(){
       if(["school","year","round"].includes(t.dataset.sf))ov.querySelectorAll('[data-sf="'+t.dataset.sf+'"]').forEach(x=>{if(x!==t)x.textContent=t.textContent.trim()});
     }
     else if(t.dataset&&t.dataset.pl!=null){const i=+t.dataset.pl;dd.pl[i]=dd.pl[i]||{};dd.pl[i][t.dataset.c]=t.textContent.trim()}
-    else if(t.dataset&&t.dataset.dl!=null){const i=+t.dataset.dl;dd.dl[i]=dd.dl[i]||{};dd.dl[i][t.dataset.c]=t.textContent.trim()}
+    else if(t.dataset&&t.dataset.tb!=null){const rows=scRowsOf(dd,t.dataset.tb),i=+t.dataset.r;rows[i]=rows[i]||{};rows[i][t.dataset.c]=t.textContent.trim()}
+    else if(t.dataset&&t.dataset.th!=null){if(!Array.isArray(dd.tb.distH))dd.tb.distH=SC_DAYS.slice();dd.tb.distH[+t.dataset.th]=t.textContent.trim()}
     else return;
     scSave(dd);
   };
