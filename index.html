@@ -432,7 +432,7 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 #scov .mhctl{background:#fff;border-bottom:1px solid #e1e8ef}
 @media (max-width:520px){.sc-hero{flex-direction:column;align-items:flex-start}.sc-grid{grid-template-columns:repeat(2,1fr);gap:10px}.sc-card{padding:14px 10px 10px}.sc-card p{min-height:0}}
 /* attendance-control register (سجل السيطرة) */
-.scp{width:210mm;height:297mm;box-sizing:border-box;padding:10mm 13mm;background:#fff;color:#000;margin:0 auto 12px;overflow:hidden;box-shadow:0 2px 10px rgb(0 0 0/.15);font-family:"Traditional Arabic","Simplified Arabic","Amiri","Noto Naskh Arabic",serif;font-size:calc(13px * var(--fs,1));line-height:1.75}
+.scp{position:relative;width:var(--pw,210mm);height:var(--ph,297mm);box-sizing:border-box;padding:var(--mt,10mm) var(--mr,13mm) var(--mb,10mm) var(--ml,13mm);background:#fff;color:#000;margin:0 auto 12px;overflow:hidden;box-shadow:0 2px 10px rgb(0 0 0/.15);font-family:"Traditional Arabic","Simplified Arabic","Amiri","Noto Naskh Arabic",serif;font-size:calc(13px * var(--fs,1));line-height:1.75}
 .sc-tb td,.sc-tb th{position:relative}
 .sc-rzw{position:absolute;left:0;top:0;bottom:0;width:7px;cursor:ew-resize;background:rgba(29,107,142,.35);touch-action:none}
 .sc-rzh{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize;background:rgba(29,107,142,.35);touch-action:none}
@@ -442,6 +442,13 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 .sc-float button{font:inherit;font-size:12px;font-weight:700;border:0;border-radius:8px;padding:5px 9px;background:#fff;color:#0a3550;cursor:pointer}
 .sc-float[hidden]{display:none}
 @media print{.sc-float{display:none!important}}
+.sc-over{box-shadow:inset 0 0 0 3px #e53935!important}
+@media print{.sc-over{box-shadow:none!important}}
+.sc-warn{background:#fdecea;color:#b71c1c;border:1px solid #f5c2c0;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;margin:6px 0;width:100%}
+.sc-set{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.sc-set input,.sc-sz input{width:62px;text-align:center}
+.sc-set select{font:inherit}
+.sc-mg input{width:52px}
 .sc-pg{font-size:11px;text-align:center;margin-top:8px;color:#444}
 .sc-u2{font-size:.9em}
 .sc-pages[data-bold="1"] .scp{font-weight:700;-webkit-text-stroke:.3px #000}
@@ -475,7 +482,7 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 .sc-dl td{height:24px}
 body.orprint #scov .orbar,body.orprint #scov .orempty,body.orprint #scov .mhctl{display:none!important}
 body.orprint #scov .sc-pages{padding:0;margin:0;display:block}
-body.orprint #scov .scp{box-shadow:none;margin:0;page-break-after:always;break-after:page;width:210mm;height:297mm}
+body.orprint #scov .scp{box-shadow:none;margin:0;page-break-after:always;break-after:page;width:var(--pw,210mm);height:var(--ph,297mm)}
 /* minutes sheet (محضر التصحيح) */
 .mhp{width:210mm;height:297mm;box-sizing:border-box;padding:10mm 12mm;background:#fff;color:#000;box-shadow:0 2px 10px rgb(0 0 0/.15);font-family:"Traditional Arabic","Simplified Arabic","Amiri","Noto Naskh Arabic",serif;font-size:calc(14px * var(--fs,1));line-height:1.9;margin:0 auto 12px;overflow:hidden}
 .mhp.land{width:297mm;height:210mm}
@@ -672,7 +679,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 53</span>
+    <span class="ver" id="ver">الإصدار 54</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6742,7 +6749,9 @@ window.addEventListener("beforeprint",()=>{const ov=document.querySelector(".orf
   if(ov){document.body.classList.add("orprint");
     const land=!!document.querySelector("#mhov:not([hidden]) .mhp.land");
     let st=document.getElementById("orPg");if(!st){st=document.createElement("style");st.id="orPg";document.head.append(st)}
-    st.textContent="@page{size:A4 "+(land?"landscape":"portrait")+";margin:0}"}});
+    const scO=document.querySelector("#scov:not([hidden])");
+    if(scO){const d=scPageDims(scSetGet());st.textContent="@page{size:"+d[0]+"mm "+d[1]+"mm;margin:0}"}
+    else st.textContent="@page{size:A4 "+(land?"landscape":"portrait")+";margin:0}"}});
 window.addEventListener("afterprint",()=>{document.body.classList.remove("orprint");const st=document.getElementById("orPg");if(st)st.remove()});
 function orPrint(){
   const st=document.createElement("style");st.id="orPg";st.textContent="@page{size:A4 portrait;margin:0}";document.head.append(st);
@@ -7042,14 +7051,88 @@ function scUndo(){
   try{localStorage.setItem(scKey(),v)}catch(e){}
   SC_FOC=null;scHideFloat();scRender();toast("تم الرجوع");
 }
+function scNum(ov,id,def,min){
+  const el=ov.querySelector("#"+id);
+  let v=parseFloat(String(el?el.value:"").replace(/[٠-٩]/g,x=>"٠١٢٣٤٥٦٧٨٩".indexOf(x)));
+  if(!isFinite(v))v=def;
+  return Math.max(min,v);
+}
 function scSizeBtns(k){
   if(!SC_TBL[k])return"";
-  return '<label class="sc-sz">عرض العمود <input id="scUW" type="number" min="30" max="600" value="120"></label>'+
+  return '<label class="sc-sz">عرض العمود <input id="scUW" type="text" inputmode="decimal" value="120"></label>'+
     '<button type="button" class="orb sc-szb" data-d="w" data-all="0">عرض: هذا الكتاب</button>'+
     '<button type="button" class="orb sc-szb" data-d="w" data-all="1">عرض: كل الكتب</button>'+
-    '<label class="sc-sz">ارتفاع الصف <input id="scUH" type="number" min="18" max="300" value="30"></label>'+
+    '<label class="sc-sz">ارتفاع الصف <input id="scUH" type="text" inputmode="decimal" value="30"></label>'+
     '<button type="button" class="orb sc-szb" data-d="h" data-all="0">ارتفاع: هذا الكتاب</button>'+
-    '<button type="button" class="orb sc-szb" data-d="h" data-all="1">ارتفاع: كل الكتب</button>';
+    '<button type="button" class="orb sc-szb" data-d="h" data-all="1">ارتفاع: كل الكتب</button>'+
+    '<button type="button" class="orb" id="scAuto">✨ احسب تلقائياً</button>';
+}
+function scAutoFit(){
+  const ov=document.getElementById("scov"),sp=ov&&ov.querySelector(".scp"),tbl=sp&&sp.querySelector("table");
+  if(!tbl){toast("ما في جدول بهذا الكتاب");return}
+  const cs=getComputedStyle(sp),pt=parseFloat(cs.paddingTop),pb=parseFloat(cs.paddingBottom),pl=parseFloat(cs.paddingLeft),pr=parseFloat(cs.paddingRight);
+  const contentH=sp.clientHeight-pt-pb,contentW=sp.clientWidth-pl-pr;
+  const thead=tbl.tHead,ths=[...thead.rows[0].cells],T=SC_TBL[SC_K];
+  const numW=T.num?ths[0].getBoundingClientRect().width:0;
+  const dataCols=ths.length-(T.num?1:0);
+  const w=Math.max(20,Math.floor((contentW-numW)/dataCols)-2);
+  const top=tbl.offsetTop-pt;
+  const rows=Math.max(1,tbl.tBodies[0].rows.length);
+  const h=Math.max(10,Math.floor((contentH-top-thead.offsetHeight-4)/rows)-2);
+  scSnap();
+  const dd=scData(),L=scLayOf(dd,SC_K);
+  L.w=L.cols.map(()=>w);L.rh=h;if(dd.rh)dd.rh[SC_K]={};
+  scSave(dd);scRender();toast("عرض "+w+" وارتفاع "+h);
+}
+function scCheckFit(){
+  const ov=document.getElementById("scov");if(!ov||ov.hidden)return;
+  const warn=ov.querySelector("#scWarn");
+  const pages=[...ov.querySelectorAll(".scp")];let msgs=[];
+  pages.forEach((sp,i)=>{
+    sp.classList.remove("sc-over");
+    const cs=getComputedStyle(sp),pb=parseFloat(cs.paddingBottom),pl=parseFloat(cs.paddingLeft),pr=parseFloat(cs.paddingRight);
+    const last=sp.lastElementChild;const bad=[];
+    if(last&&last.offsetTop+last.offsetHeight>sp.clientHeight-pb+1)bad.push("الارتفاع");
+    const tbl=sp.querySelector("table");
+    if(tbl&&tbl.offsetWidth>sp.clientWidth-pl-pr+1)bad.push("العرض");
+    if(bad.length){sp.classList.add("sc-over");msgs.push("صفحة "+(i+1)+": يعبر الورقة ("+bad.join(" و")+")")}
+  });
+  if(warn){if(msgs.length){warn.hidden=false;warn.textContent="⚠ "+msgs.join(" — ")}else{warn.hidden=true;warn.textContent=""}}
+}
+const SC_PAPER={A4:[210,297],A5:[148,210]};
+const SC_MPRE={normal:[10,13,10,13],narrow:[5,6,5,6],wide:[20,20,20,20]};
+function scSetKey(){return (typeof KEY!=="undefined"?KEY:"asala")+"-scset"}
+function scSetGet(){
+  let x={};try{x=JSON.parse(localStorage.getItem(scSetKey())||"{}")||{}}catch(e){}
+  return Object.assign({paper:"A4",ori:"p",pre:"normal",m:SC_MPRE.normal.slice()},x);
+}
+function scSetSave(S){try{localStorage.setItem(scSetKey(),JSON.stringify(S))}catch(e){}}
+function scPageDims(S){const [w,h]=SC_PAPER[S.paper]||SC_PAPER.A4;return S.ori==="l"?[h,w]:[w,h]}
+function scApplyPaper(ov){
+  const S=scSetGet(),[pw,ph]=scPageDims(S);
+  ov.style.setProperty("--pw",pw+"mm");ov.style.setProperty("--ph",ph+"mm");
+  ["--mt","--mr","--mb","--ml"].forEach((v,i)=>ov.style.setProperty(v,(S.m[i]||0)+"mm"));
+}
+function scSetHtml(){
+  const S=scGetSetSafe();
+  const o=(v,t,c)=>'<option value="'+v+'"'+(c===v?' selected':'')+'>'+t+'</option>';
+  return '<div class="sc-set mhctl"><b>الورقة والهوامش (تنطبق على كل الكتب)</b>'+
+    '<label>الورقة <select id="scPaper">'+o("A4","A4",S.paper)+o("A5","A5",S.paper)+'</select></label>'+
+    '<label>الاتجاه <select id="scOri">'+o("p","طولي",S.ori)+o("l","عرضي",S.ori)+'</select></label>'+
+    '<label>الهوامش <select id="scPre">'+o("normal","عادي",S.pre)+o("narrow","ضيق",S.pre)+o("wide","واسع",S.pre)+o("custom","مخصص",S.pre)+'</select></label>'+
+    '<span class="sc-mg">أعلى <input id="scM0" type="text" inputmode="decimal" value="'+S.m[0]+'"> يمين <input id="scM1" type="text" inputmode="decimal" value="'+S.m[1]+'"> أسفل <input id="scM2" type="text" inputmode="decimal" value="'+S.m[2]+'"> يسار <input id="scM3" type="text" inputmode="decimal" value="'+S.m[3]+'"> ملم</span></div>';
+}
+function scGetSetSafe(){return scSetGet()}
+function scSetChange(e){
+  const ov=document.getElementById("scov");
+  const pick=id=>ov.querySelector("#"+id);
+  const S=scSetGet();
+  S.paper=pick("scPaper").value;S.ori=pick("scOri").value;
+  const isM=e&&e.target&&String(e.target.id).startsWith("scM");
+  let pre=isM?"custom":pick("scPre").value;
+  S.pre=pre;
+  S.m=pre==="custom"?[0,1,2,3].map(i=>scNum(ov,"scM"+i,0,0)):SC_MPRE[pre].slice();
+  scSetSave(S);scRender();
 }
 function scApplySize(dim,v,all){
   scSnap();
@@ -7133,27 +7216,30 @@ function scRender(){
     const cards=L.map((x,i)=>'<button type="button" class="sc-card" data-k="'+x.k+'"><span class="sc-num">'+arNum(i+1)+'</span><span class="sc-ico">'+x.ic+'</span><h4>'+esc(x.t)+'</h4><p>'+esc(x.sub)+'</p><span class="sc-go">فتح ‹</span></button>').join("");
     bar='<div class="orbar sc-top"><b>📑 سجل السيطرة الامتحانية</b><span class="sc-sp"></span><button type="button" class="orb" id="scUndo">↶ رجوع</button><button type="button" class="orb" id="scPrintAll">🖨️ طباعة الكل</button><button type="button" class="orb" id="scPdfAll">📄 PDF الكل</button><button type="button" class="orb" id="scClose">✖ إغلاق</button></div>';
     body='<div class="sc-hub"><div class="sc-hero"><div><div class="sc-hero-t">سجل السيطرة الامتحانية</div><div class="sc-hero-s">اختر الصفحة اللي تحتاجها. كل صفحة تنفتح وتتعدل وتنطبع لوحدها.</div></div><div class="sc-hero-n">'+arNum(L.length)+' صفحة</div></div>'+
-      '<div class="sc-grid">'+cards+'</div></div>';
+      '<div class="sc-grid">'+cards+'</div></div>';ctl=scSetHtml();
   }else{
     const idx=Math.max(0,L.findIndex(x=>x.k===SC_K));const cur=L[idx];
     const title=SC_MODE==="all"?"كل الصفحات":cur.t;
     bar='<div class="orbar sc-top"><button type="button" class="orb" id="scBack">→ الصفحات</button><b>'+esc(title)+'</b><span class="sc-sp"></span>'+
       (SC_MODE==="page"?'<button type="button" class="orb" id="scPrev"'+(idx<=0?' disabled':'')+'>›</button><button type="button" class="orb" id="scNext"'+(idx>=L.length-1?' disabled':'')+'>‹</button>':'')+
       '<button type="button" class="orb" id="scUndo">↶ رجوع</button><button type="button" class="orb" id="scPrint">🖨️</button><button type="button" class="orb" id="scPdf">📄</button><button type="button" class="orb" id="scClose">✖</button></div>';
-    ctl='<div class="mhctl"><label>حجم الخط <input id="scFs" type="range" min="80" max="140" step="5" value="'+fs+'" style="width:110px"> <span id="scFsV">'+fs+'%</span></label>'+
-      '<label><input type="checkbox" id="scBold"'+(d.bold?' checked':'')+'> كتابة عريضة (ثخينة)</label>'+(SC_MODE==="page"?scEditBtns(SC_K)+scSizeBtns(SC_K):'')+'</div>';
+    ctl=scSetHtml()+'<div class="mhctl"><label>حجم الخط <input id="scFs" type="range" min="80" max="140" step="5" value="'+fs+'" style="width:110px"> <span id="scFsV">'+fs+'%</span></label>'+
+      '<label><input type="checkbox" id="scBold"'+(d.bold?' checked':'')+'> كتابة عريضة (ثخينة)</label>'+(SC_MODE==="page"?scEditBtns(SC_K)+scSizeBtns(SC_K)+'<div id="scWarn" class="sc-warn" hidden></div>':'')+'</div>';
     body='<div class="orpages sc-pages" id="scPages" style="--fs:'+(fs/100)+'" data-bold="'+(d.bold?1:0)+'">'+
       (SC_MODE==="all"?scAllPages(d):scPageOne(d,cur.k))+'</div>';
   }
   ov.innerHTML=bar+ctl+body;
+  scApplyPaper(ov);
+  ov.querySelectorAll('#scPaper,#scOri,#scPre,#scM0,#scM1,#scM2,#scM3').forEach(el=>el.onchange=scSetChange);
   const $s=(id)=>ov.querySelector("#"+id);
   $s("scClose").onclick=()=>{ov.hidden=true;scHideFloat()};
   if($s("scUndo"))$s("scUndo").onclick=scUndo;
   ov.querySelectorAll(".sc-szb").forEach(b=>b.onclick=()=>{
     const dim=b.dataset.d;
-    const v=dim==="w"?Math.max(30,+ov.querySelector("#scUW").value||120):Math.max(18,+ov.querySelector("#scUH").value||30);
+    const v=dim==="w"?scNum(ov,"scUW",120,20):scNum(ov,"scUH",30,10);
     scApplySize(dim,v,b.dataset.all==="1");
   });
+  if(ov.querySelector("#scAuto"))ov.querySelector("#scAuto").onclick=scAutoFit;
   if(SC_MODE==="hub"){
     ov.querySelectorAll(".sc-card").forEach(c=>c.onclick=()=>{SC_K=c.dataset.k;SC_MODE="page";scRender()});
     $s("scPrintAll").onclick=()=>{SC_MODE="all";scRender();const once=()=>{window.removeEventListener("afterprint",once);SC_MODE="hub";scRender()};window.addEventListener("afterprint",once);setTimeout(()=>window.print(),60)};
@@ -7182,13 +7268,14 @@ function scRender(){
     else return;
     scSave(dd);
   };
+  requestAnimationFrame(scCheckFit);
 }
 async function scPdf(){
   const {jsPDF}=window.jspdf;
   const pages=[...document.querySelectorAll("#scPages .scp")];if(!pages.length){toast("ما في صفحات");return}
-  const pdf=new jsPDF({unit:"mm",format:"a4",orientation:"portrait",compress:true});
+  const S=scSetGet(),[pw,ph]=scPageDims(S);const pdf=new jsPDF({unit:"mm",format:[pw,ph],orientation:S.ori==="l"?"landscape":"portrait",compress:true});
   document.getElementById("scPages").classList.add("sc-rzoff");
-  try{for(let i=0;i<pages.length;i++){const c=await shotFO(pages[i],3);if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",.95),"JPEG",0,0,210,297)}}finally{document.getElementById("scPages").classList.remove("sc-rzoff")}
+  try{for(let i=0;i<pages.length;i++){const c=await shotFO(pages[i],3);if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",.95),"JPEG",0,0,pw,ph)}}finally{document.getElementById("scPages").classList.remove("sc-rzoff")}
   const blob=pdf.output("blob");const file=new File([blob],"سجل السيطرة.pdf",{type:"application/pdf"});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"سجل السيطرة"});return}}catch(e){}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="سجل السيطرة.pdf";document.body.append(a);a.click();setTimeout(()=>a.remove(),500);
