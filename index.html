@@ -433,6 +433,11 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 @media (max-width:520px){.sc-hero{flex-direction:column;align-items:flex-start}.sc-grid{grid-template-columns:repeat(2,1fr);gap:10px}.sc-card{padding:14px 10px 10px}.sc-card p{min-height:0}}
 /* attendance-control register (سجل السيطرة) */
 .scp{width:210mm;height:297mm;box-sizing:border-box;padding:10mm 13mm;background:#fff;color:#000;margin:0 auto 12px;overflow:hidden;box-shadow:0 2px 10px rgb(0 0 0/.15);font-family:"Traditional Arabic","Simplified Arabic","Amiri","Noto Naskh Arabic",serif;font-size:calc(13px * var(--fs,1));line-height:1.75}
+.sc-tb td,.sc-tb th{position:relative}
+.sc-rzw{position:absolute;left:0;top:0;bottom:0;width:7px;cursor:ew-resize;background:rgba(29,107,142,.35);touch-action:none}
+.sc-rzh{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize;background:rgba(29,107,142,.35);touch-action:none}
+.sc-rzoff .sc-rzw,.sc-rzoff .sc-rzh{display:none}
+@media print{.sc-rzw,.sc-rzh{display:none!important}}
 .sc-pg{font-size:11px;text-align:center;margin-top:8px;color:#444}
 .sc-u2{font-size:.9em}
 .sc-pages[data-bold="1"] .scp{font-weight:700;-webkit-text-stroke:.3px #000}
@@ -663,7 +668,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 49</span>
+    <span class="ver" id="ver">الإصدار 50</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6940,26 +6945,32 @@ function scLayOf(d,key){
   if(!d.lay[key]){const T=SC_TBL[key];d.lay[key]={heads:T.heads.slice(),cols:T.cols.slice()}}
   return d.lay[key];
 }
+function scPerOf(d,key){const L=d.lay&&d.lay[key];return (L&&L.per)||SC_TBL[key].per}
 function scTbl(d,key){
   const T=SC_TBL[key];
   const L=d.lay&&d.lay[key]?d.lay[key]:{heads:T.heads,cols:T.cols};
+  const W=L.w||[],RH=(d.rh&&d.rh[key])||{};
   const rows=scRowsOf(d,key);
-  const per=T.paged?T.per:Math.max(T.per,rows.length);
+  const per0=scPerOf(d,key);
+  const per=T.paged?per0:Math.max(per0,rows.length);
   const pages=T.paged?Math.max(1,Math.ceil(rows.length/per)):1;
-  const th=(T.num?"<th>ت</th>":"")+L.heads.map((h,i)=>'<th contenteditable data-hd="'+key+'" data-i="'+i+'">'+esc(h)+"</th>").join("");
+  const th=(T.num?"<th>ت</th>":"")+L.heads.map((h,i)=>'<th contenteditable data-hd="'+key+'" data-i="'+i+'"'+(W[i]?' style="width:'+W[i]+'px"':'')+'><i class="sc-rzw" contenteditable="false" data-rzw="'+i+'"></i>'+esc(h)+"</th>").join("");
   let out="";
   for(let p=0;p<pages;p++){
     let tr="";
     for(let i=0;i<per;i++){const k=p*per+i,r=rows[k]||{};
-      tr+="<tr>"+(T.num?"<td>"+arNum(k+1)+"</td>":"")+L.cols.map(c=>{const v=r[c]!=null?r[c]:(T.defs?T.defs(k,c):"");return '<td contenteditable data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'">'+esc(v)+"</td>"}).join("")+"</tr>";
+      const hg=RH[k]?' style="height:'+RH[k]+'px"':'';
+      const cells=L.cols.map((c,ci)=>{const v=r[c]!=null?r[c]:(T.defs?T.defs(k,c):"");return '<td contenteditable data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'">'+(ci===0?'<i class="sc-rzh" contenteditable="false" data-rzh="'+k+'"></i>':'')+esc(v)+"</td>"}).join("");
+      tr+='<tr'+hg+'>'+(T.num?"<td>"+arNum(k+1)+"</td>":"")+cells+"</tr>";
     }
-    out+=scPageHtml(d,(T.head===false?'':scHeadBlock(d))+'<div class="'+(T.band?'sc-band':'sc-title sc-u')+'">'+T.title+'</div><table class="sc-tb"><thead><tr>'+th+"</tr></thead><tbody>"+tr+"</tbody></table>"+(pages>1?'<div class="sc-pg">صفحة '+arNum(p+1)+" من "+arNum(pages)+"</div>":""));
+    out+=scPageHtml(d,(T.head===false?'':scHeadBlock(d))+'<div class="'+(T.band?'sc-band':'sc-title sc-u')+'">'+T.title+'</div><table class="sc-tb" data-key="'+key+'"><thead><tr>'+th+"</tr></thead><tbody>"+tr+"</tbody></table>"+(pages>1?'<div class="sc-pg">صفحة '+arNum(p+1)+" من "+arNum(pages)+"</div>":""));
   }
   return out;
 }
 function scEditBtns(k){
   const T=SC_TBL[k];if(!T)return"";
-  return (T.paged?'<button type="button" class="orb" id="scAddPg">+ صفحة</button>':'<button type="button" class="orb" id="scAddRow">+ سطر</button>')+
+  return (T.paged?'<button type="button" class="orb" id="scAddPg">+ صفحة</button>':'')+
+    '<button type="button" class="orb" id="scAddRow">+ سطر</button><button type="button" class="orb" id="scDelRow">− سطر</button>'+
     '<button type="button" class="orb" id="scAddCol">+ عمود</button><button type="button" class="orb" id="scDelCol">− عمود</button>';
 }
 function scPart(d){return scTbl(d,"part")}
@@ -7002,10 +7013,26 @@ function scPageOne(d,k){
   if(k==="dlf")return scDlf(d);
   return scQa(d);
 }
+let SC_RZ=null;
+function scRzDown(e){const h=e.target.closest&&e.target.closest(".sc-rzw,.sc-rzh");if(!h)return;e.preventDefault();
+  const isW=h.classList.contains("sc-rzw");const key=h.closest("table").dataset.key;
+  const el=isW?h.closest("th"):h.closest("tr");const r=el.getBoundingClientRect();
+  SC_RZ={isW,key,i:isW?+h.dataset.rzw:+h.dataset.rzh,el,x:e.clientX,y:e.clientY,v0:isW?r.width:r.height,v:0};
+  try{h.setPointerCapture(e.pointerId)}catch(_){}
+}
+function scRzMove(e){if(!SC_RZ)return;const R=SC_RZ;
+  if(R.isW){R.v=Math.max(30,Math.round(R.v0+(R.x-e.clientX)));R.el.style.width=R.v+"px"}
+  else{R.v=Math.max(18,Math.round(R.v0+(e.clientY-R.y)));R.el.style.height=R.v+"px"}
+}
+function scRzUp(){if(!SC_RZ)return;const R=SC_RZ;SC_RZ=null;if(!R.v)return;const dd=scData();
+  if(R.isW){const L=scLayOf(dd,R.key);L.w=L.w||[];L.w[R.i]=R.v}
+  else{dd.rh=dd.rh&&typeof dd.rh==="object"?dd.rh:{};dd.rh[R.key]=dd.rh[R.key]||{};dd.rh[R.key][R.i]=R.v}
+  scSave(dd);
+}
 function openSC(){SC_MODE="hub";scRender()}
 function scRender(){
   let ov=document.getElementById("scov");
-  if(!ov){ov=document.createElement("div");ov.id="scov";ov.className="orfull";document.body.append(ov)}
+  if(!ov){ov=document.createElement("div");ov.id="scov";ov.className="orfull";document.body.append(ov);ov.addEventListener("pointerdown",scRzDown);ov.addEventListener("pointermove",scRzMove);ov.addEventListener("pointerup",scRzUp);ov.addEventListener("pointercancel",scRzUp)}
   ov.hidden=false;
   const d=scData(),L=scList(d),fs=d.fs||100;
   let bar="",body="",ctl="";
@@ -7035,10 +7062,11 @@ function scRender(){
   }else{
     $s("scBack").onclick=()=>{SC_MODE="hub";scRender()};
     $s("scPdf").onclick=scPdf;
-    if($s("scAddPg"))$s("scAddPg").onclick=()=>{const dd=scData(),rows=scRowsOf(dd,SC_K),per=SC_TBL[SC_K].per;const n=Math.max(1,Math.ceil(rows.length/per));while(rows.length<(n+1)*per)rows.push({});scSave(dd);scRender()};
-    if($s("scAddRow"))$s("scAddRow").onclick=()=>{const dd=scData(),rows=scRowsOf(dd,SC_K),need=Math.max(SC_TBL[SC_K].per,rows.length)+1;while(rows.length<need)rows.push({});scSave(dd);scRender()};
+    if($s("scAddPg"))$s("scAddPg").onclick=()=>{const dd=scData(),rows=scRowsOf(dd,SC_K),per=scPerOf(dd,SC_K);const n=Math.max(1,Math.ceil(rows.length/per));while(rows.length<(n+1)*per)rows.push({});scSave(dd);scRender()};
+    if($s("scAddRow"))$s("scAddRow").onclick=()=>{const dd=scData(),L=scLayOf(dd,SC_K);L.per=scPerOf(dd,SC_K)+1;scSave(dd);scRender()};
+    if($s("scDelRow"))$s("scDelRow").onclick=()=>{const dd=scData(),L=scLayOf(dd,SC_K);L.per=Math.max(1,scPerOf(dd,SC_K)-1);scSave(dd);scRender()};
     if($s("scAddCol"))$s("scAddCol").onclick=()=>{const dd=scData(),L=scLayOf(dd,SC_K);L.cols.push("x"+Date.now().toString(36));L.heads.push("عمود جديد");scSave(dd);scRender()};
-    if($s("scDelCol"))$s("scDelCol").onclick=()=>{const dd=scData(),L=scLayOf(dd,SC_K);if(L.cols.length>1){L.cols.pop();L.heads.pop();scSave(dd);scRender()}};
+    if($s("scDelCol"))$s("scDelCol").onclick=()=>{const dd=scData(),L=scLayOf(dd,SC_K);if(L.cols.length>1){L.cols.pop();L.heads.pop();if(L.w)L.w.length=L.cols.length;scSave(dd);scRender()}};
     $s("scPrint").onclick=()=>window.print();
     if($s("scPrev"))$s("scPrev").onclick=()=>{const i=L.findIndex(x=>x.k===SC_K);if(i>0){SC_K=L[i-1].k;scRender()}};
     if($s("scNext"))$s("scNext").onclick=()=>{const i=L.findIndex(x=>x.k===SC_K);if(i<L.length-1){SC_K=L[i+1].k;scRender()}};
@@ -7060,7 +7088,8 @@ async function scPdf(){
   const {jsPDF}=window.jspdf;
   const pages=[...document.querySelectorAll("#scPages .scp")];if(!pages.length){toast("ما في صفحات");return}
   const pdf=new jsPDF({unit:"mm",format:"a4",orientation:"portrait",compress:true});
-  for(let i=0;i<pages.length;i++){const c=await shotFO(pages[i],3);if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",.95),"JPEG",0,0,210,297)}
+  document.getElementById("scPages").classList.add("sc-rzoff");
+  try{for(let i=0;i<pages.length;i++){const c=await shotFO(pages[i],3);if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",.95),"JPEG",0,0,210,297)}}finally{document.getElementById("scPages").classList.remove("sc-rzoff")}
   const blob=pdf.output("blob");const file=new File([blob],"سجل السيطرة.pdf",{type:"application/pdf"});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"سجل السيطرة"});return}}catch(e){}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="سجل السيطرة.pdf";document.body.append(a);a.click();setTimeout(()=>a.remove(),500);
