@@ -459,7 +459,7 @@ tr:focus-within>td:first-child>.sc-rzh{display:block}
 .sc-mg input{width:52px}
 .sc-bandrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px}
 .sc-bandrow .sc-band{margin:0}
-.sc-meta{font-size:.9em;line-height:1.8;text-align:left;min-width:130px;white-space:nowrap}
+.sc-meta{font-size:.9em;line-height:1.8;text-align:right;min-width:130px;white-space:nowrap}
 .sc-bsp{min-width:130px}
 .sc-pg{font-size:11px;text-align:center;margin-top:8px;color:#444}
 .sc-u2{font-size:.9em}
@@ -691,7 +691,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 59</span>
+    <span class="ver" id="ver">الإصدار 60</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6990,7 +6990,7 @@ function scTbl(d,key){
     }
     let bh='<div class="'+(T.band?'sc-band':'sc-title sc-u')+'">'+T.title+'</div>';
     if(key==="abs"){const m=(d.mt&&d.mt.abs)||{};
-      bh='<div class="sc-bandrow"><div class="sc-meta"><div>اليوم: <span class="scf" contenteditable="true" data-mt="abs" data-f="day">'+esc(m.day||"")+'</span></div><div>التاريخ: <span class="scf" contenteditable="true" data-mt="abs" data-f="date">'+esc(m.date||"")+'</span></div></div><div class="sc-band">'+T.title+'<br><span class="scf" contenteditable="true" data-mt="abs" data-f="year">'+esc(m.year||"")+'</span></div><div class="sc-bsp"></div></div>';}
+      bh='<div class="sc-bandrow"><div class="sc-bsp"></div><div class="sc-band">'+T.title+'<br><span class="scf" contenteditable="true" data-mt="abs" data-f="year">'+esc(m.year||"")+'</span></div><div class="sc-meta"><div>اليوم: <span class="scf" contenteditable="true" data-mt="abs" data-f="day">'+esc(m.day||"")+'</span></div><div>التاريخ: <span class="scf" contenteditable="true" data-mt="abs" data-f="date">'+esc(m.date||"")+'</span></div></div></div>';}
     out+=scPageHtml(d,(T.head===false?'':scHeadBlock(d))+bh+'<table class="sc-tb" data-key="'+key+'"><thead><tr>'+th+"</tr></thead><tbody>"+tr+"</tbody></table>"+(pages>1?'<div class="sc-pg">صفحة '+arNum(p+1)+" من "+arNum(pages)+"</div>":""));
   }
   return out;
