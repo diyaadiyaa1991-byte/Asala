@@ -449,6 +449,10 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 .sc-set input,.sc-sz input{width:62px;text-align:center}
 .sc-set select{font:inherit}
 .sc-mg input{width:52px}
+.sc-bandrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px}
+.sc-bandrow .sc-band{margin:0}
+.sc-meta{font-size:.9em;line-height:1.8;text-align:left;min-width:130px;white-space:nowrap}
+.sc-bsp{min-width:130px}
 .sc-pg{font-size:11px;text-align:center;margin-top:8px;color:#444}
 .sc-u2{font-size:.9em}
 .sc-pages[data-bold="1"] .scp{font-weight:700;-webkit-text-stroke:.3px #000}
@@ -679,7 +683,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 55</span>
+    <span class="ver" id="ver">الإصدار 56</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6976,7 +6980,10 @@ function scTbl(d,key){
       const cells=L.cols.map((c,ci)=>{const v=r[c]!=null?r[c]:(T.defs?T.defs(k,c):"");return '<td contenteditable data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'">'+(ci===0?'<i class="sc-rzh" contenteditable="false" data-rzh="'+k+'"></i>':'')+esc(v)+"</td>"}).join("");
       tr+='<tr'+hg+'>'+(T.num?"<td>"+arNum(k+1)+"</td>":"")+cells+"</tr>";
     }
-    out+=scPageHtml(d,(T.head===false?'':scHeadBlock(d))+'<div class="'+(T.band?'sc-band':'sc-title sc-u')+'">'+T.title+'</div><table class="sc-tb" data-key="'+key+'"><thead><tr>'+th+"</tr></thead><tbody>"+tr+"</tbody></table>"+(pages>1?'<div class="sc-pg">صفحة '+arNum(p+1)+" من "+arNum(pages)+"</div>":""));
+    let bh='<div class="'+(T.band?'sc-band':'sc-title sc-u')+'">'+T.title+'</div>';
+    if(key==="abs"){const m=(d.mt&&d.mt.abs)||{};
+      bh='<div class="sc-bandrow"><div class="sc-meta"><div>اليوم: <span class="scf" contenteditable="true" data-mt="abs" data-f="day">'+esc(m.day||"")+'</span></div><div>التاريخ: <span class="scf" contenteditable="true" data-mt="abs" data-f="date">'+esc(m.date||"")+'</span></div></div><div class="sc-band">'+T.title+'</div><div class="sc-bsp"></div></div>';}
+    out+=scPageHtml(d,(T.head===false?'':scHeadBlock(d))+bh+'<table class="sc-tb" data-key="'+key+'"><thead><tr>'+th+"</tr></thead><tbody>"+tr+"</tbody></table>"+(pages>1?'<div class="sc-pg">صفحة '+arNum(p+1)+" من "+arNum(pages)+"</div>":""));
   }
   return out;
 }
@@ -7167,8 +7174,9 @@ function scFloatPos(){
   const f=scFloat(),t=SC_FOC&&SC_FOC.el;
   if(!t||!document.body.contains(t)){f.hidden=true;return}
   const row=SC_FOC.r!=null;
-  f.innerHTML=(row?'<button type="button" data-fa="row+">⬇ صف تحته</button><button type="button" data-fa="row-">− الصف</button>':'')+
+  f.innerHTML=(row?'<button type="button" data-fa="row+">⬇ صف تحته</button><button type="button" data-fa="row-">− الصف</button><button type="button" data-fa="rowU">⬆ حرّك الصف لفوق</button><button type="button" data-fa="rowD">⬇ حرّك الصف لتحت</button>':'')+
     '<button type="button" data-fa="col+">➡ عمود بجنبه</button><button type="button" data-fa="col-">− العمود</button>'+
+    '<button type="button" data-fa="colL">⬅ حرّك العمود لليسار</button><button type="button" data-fa="colR">➡ حرّك العمود لليمين</button>'+
     '<button type="button" data-fa="undo">↶ رجوع</button>';
   const r=t.getBoundingClientRect();
   f.style.top=Math.min(innerHeight-60,Math.max(4,r.bottom+6))+"px";
@@ -7198,6 +7206,16 @@ function scAct(a){
   }else if(a==="row-"){
     if(SC_FOC.r<rows.length){rows.splice(SC_FOC.r,1);scShiftRH(dd,key,SC_FOC.r,-1)}
     L.per=Math.max(1,scPerOf(dd,key)-1);
+  }else if(a==="colL"||a==="colR"){
+    const idx=colIdx(),j=a==="colL"?idx+1:idx-1;
+    if(idx>=0&&j>=0&&j<L.cols.length){
+      [L.cols[idx],L.cols[j]]=[L.cols[j],L.cols[idx]];
+      [L.heads[idx],L.heads[j]]=[L.heads[j],L.heads[idx]];
+      if(L.w){const t=L.w[idx];L.w[idx]=L.w[j];L.w[j]=t}
+    }
+  }else if(a==="rowU"||a==="rowD"){
+    const r=SC_FOC.r,j=a==="rowU"?r-1:r+1;
+    if(j>=0){while(rows.length<=Math.max(r,j))rows.push({});[rows[r],rows[j]]=[rows[j],rows[r]]}
   }else if(a==="col+"){
     const idx=colIdx()+1;
     L.cols.splice(idx,0,"x"+Date.now().toString(36));L.heads.splice(idx,0,"عمود جديد");
@@ -7268,6 +7286,7 @@ function scRender(){
     }
     else if(t.dataset&&t.dataset.pl!=null){const i=+t.dataset.pl;dd.pl[i]=dd.pl[i]||{};dd.pl[i][t.dataset.c]=t.textContent.trim()}
     else if(t.dataset&&t.dataset.tb!=null){const rows=scRowsOf(dd,t.dataset.tb),i=+t.dataset.r;rows[i]=rows[i]||{};rows[i][t.dataset.c]=t.textContent.trim()}
+    else if(t.dataset&&t.dataset.mt!=null){dd.mt=dd.mt&&typeof dd.mt==="object"?dd.mt:{};const m=dd.mt[t.dataset.mt]=dd.mt[t.dataset.mt]||{};const v=t.textContent.trim();m[t.dataset.f]=v;ov.querySelectorAll('[data-mt="'+t.dataset.mt+'"][data-f="'+t.dataset.f+'"]').forEach(x=>{if(x!==t)x.textContent=v})}
     else if(t.dataset&&t.dataset.hd!=null){const L=scLayOf(dd,t.dataset.hd);L.heads[+t.dataset.i]=t.textContent.trim()}
     else return;
     scSave(dd);
