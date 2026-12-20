@@ -444,7 +444,8 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 .sc-emb{width:24mm;height:auto;display:block;margin:0 auto}
 .sc-sub{text-align:center;margin:2px 0 6px}
 .scf{display:inline-block;min-width:50px;border-bottom:1px dotted #000;padding:0 3px;outline:none;text-align:center}
-.scf.wd{min-width:100px}.scf.sm{min-width:40px}
+.scf.wd{min-width:100px}.scf.nl{border-bottom:0;min-width:70px}.scf.sm{min-width:40px}
+.sc-band{background:#00ff00;text-align:center;font-weight:700;font-size:1.05em;margin:4px auto 8px;padding:2px 6px;color:#000;display:table}
 .sc-title{text-align:center;font-weight:800;font-size:1.08em;margin:6px 0}
 .sc-u{text-decoration:underline}
 .sc-p{margin:3px 0;text-align:justify}
@@ -660,7 +661,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 45</span>
+    <span class="ver" id="ver">الإصدار 46</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6879,7 +6880,7 @@ function scPageHtml(d,inner,extraCls){
 function scF(d,k,cls,def){const v=d.f[k]!=null?d.f[k]:(SC_DEF[k]||"");return '<span class="scf '+(cls||"")+'" contenteditable data-sf="'+k+'">'+esc(v||"")+'</span>'}
 function scHeadBlock(d){
   return '<div class="sc-bis">بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيمِ</div>'+
-  '<div class="sc-hd"><div class="sc-r">ادارة '+scF(d,"ad","wd")+'<br>ثانوية '+scF(d,"school","wd")+'<br>قسم تربية</div>'+
+  '<div class="sc-hd"><div class="sc-r">ادارة '+scF(d,"ad","wd nl")+'<br>ثانوية '+scF(d,"school","wd")+'<br>قسم تربية</div>'+
   '<div class="sc-c"><img class="sc-emb" src="'+SC_IMG+'" alt=""></div>'+
   '<div class="sc-l">جمهورية العراق<br>المديرية العامة للتربية</div></div>'+
   '<div class="sc-sub">في محافظة '+scF(d,"gov","wd")+' – قسم '+scF(d,"dept","wd")+'</div>';
@@ -6933,7 +6934,7 @@ function scTbl(d,key,o){
     for(let i=0;i<per;i++){const k=p*per+i,r=rows[k]||{};
       tr+="<tr>"+(o.num?"<td>"+arNum(k+1)+"</td>":"")+o.cols.map(c=>{const v=r[c]!=null?r[c]:(o.defs?o.defs(k,c):"");return '<td contenteditable data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'">'+esc(v)+"</td>"}).join("")+"</tr>";
     }
-    out+=scPageHtml(d,scHeadBlock(d)+'<div class="sc-title sc-u">'+o.title+'</div><table class="sc-tb"><thead><tr>'+(o.num?"<th>ت</th>":"")+o.heads.map(h=>"<th>"+h+"</th>").join("")+"</tr></thead><tbody>"+tr+"</tbody></table>"+(pages>1?'<div class="sc-pg">صفحة '+arNum(p+1)+" من "+arNum(pages)+"</div>":""));
+    out+=scPageHtml(d,(o.head===false?'':scHeadBlock(d))+'<div class="'+(o.band?'sc-band':'sc-title sc-u')+'">'+o.title+'</div><table class="sc-tb"><thead><tr>'+(o.num?"<th>ت</th>":"")+o.heads.map(h=>"<th>"+h+"</th>").join("")+"</tr></thead><tbody>"+tr+"</tbody></table>"+(pages>1?'<div class="sc-pg">صفحة '+arNum(p+1)+" من "+arNum(pages)+"</div>":""));
   }
   return out;
 }
@@ -6944,10 +6945,10 @@ function scDist(d){
   const dh=Array.isArray(d.tb.distH)&&d.tb.distH.length===8?d.tb.distH:SC_DAYS;
   return scTbl(d,"dist",{per:25,num:true,title:"توزيع المراقبات اثناء الامتحانات<br><span class='sc-u2'>ايام الامتحانات</span>",heads:dh.map((h,i)=>'<span contenteditable data-th="'+i+'">'+esc(h)+"</span>"),cols:["c0","c1","c2","c3","c4","c5","c6","c7"]});
 }
-function scAbs(d){return scTbl(d,"abs",{per:SC_PAG.abs,paged:true,title:"غيابات الطلبة في الامتحانات",heads:["اليوم والتأريخ","الصف","المادة","رقم القاعة","رقم الطالب الغائب","اسم المراقب","التوقيع"],cols:SC_C7})}
-function scDlm(d){return scTbl(d,"dlm",{per:SC_PAG.dlm,paged:true,title:"تسليم واستلام الدفاتر الامتحانية للمراقبين",heads:["اليوم والتأريخ","رقم القاعة","اسم المراقب","عدد الدفاتر قبل الامتحان","عدد الدفاتر بعد الامتحان","اسم المستلم","التوقيع"],cols:SC_C7})}
-function scDlf(d){return scTbl(d,"dlf",{per:SC_PAG.dlf,paged:true,title:"تسليم واستلام الدفاتر الامتحانية بين الادارة والفاحصين",heads:["اليوم والتأريخ","المادة","الصف","عدد الدفاتر","اسم الفاحص","التوقيع","استلام اللجنة للدفاتر وتوقيعه"],cols:SC_C7})}
-function scQa(d){return scTbl(d,"qa",{per:SC_PAG.qa,paged:true,title:"استالم الاسئلة واالجوبة",heads:["اليوم والتأريخ","الصف","المادة","الاسئلة","الاجوبة","اسم المدرس","توقيع المدير وتوقيعه"],cols:SC_C7})}
+function scAbs(d){return scTbl(d,"abs",{per:SC_PAG.abs,paged:true,head:false,band:true,title:"غيابات الطلبة في الامتحانات",heads:["اليوم والتأريخ","الصف","المادة","رقم القاعة","رقم الطالب الغائب","اسم المراقب","التوقيع"],cols:SC_C7})}
+function scDlm(d){return scTbl(d,"dlm",{per:SC_PAG.dlm,paged:true,head:false,band:true,title:"تسليم واستلام الدفاتر الامتحانية للمراقبين",heads:["اليوم والتأريخ","رقم القاعة","اسم المراقب","عدد الدفاتر قبل الامتحان","عدد الدفاتر بعد الامتحان","اسم المستلم","التوقيع"],cols:SC_C7})}
+function scDlf(d){return scTbl(d,"dlf",{per:SC_PAG.dlf,paged:true,head:false,band:true,title:"تسليم واستلام الدفاتر الامتحانية بين الادارة والفاحصين",heads:["اليوم والتأريخ","المادة","الصف","عدد الدفاتر","اسم الفاحص","التوقيع","استلام اللجنة للدفاتر وتوقيعه"],cols:SC_C7})}
+function scQa(d){return scTbl(d,"qa",{per:SC_PAG.qa,paged:true,head:false,band:true,title:"استالم الاسئلة واالجوبة",heads:["اليوم والتأريخ","الصف","المادة","الاسئلة","الاجوبة","اسم المدرس","توقيع المدير وتوقيعه"],cols:SC_C7})}
 function scAllPages(d){return scList(d).map(x=>scPageOne(d,x.k)).join("")}
 let SC_MODE="hub",SC_K="cover";
 const SC_LIST=[
@@ -7036,7 +7037,7 @@ async function scPdf(){
   const {jsPDF}=window.jspdf;
   const pages=[...document.querySelectorAll("#scPages .scp")];if(!pages.length){toast("ما في صفحات");return}
   const pdf=new jsPDF({unit:"mm",format:"a4",orientation:"portrait",compress:true});
-  for(let i=0;i<pages.length;i++){const c=await shotFO(pages[i],2);if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,210,297)}
+  for(let i=0;i<pages.length;i++){const c=await shotFO(pages[i],3);if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",.95),"JPEG",0,0,210,297)}
   const blob=pdf.output("blob");const file=new File([blob],"سجل السيطرة.pdf",{type:"application/pdf"});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"سجل السيطرة"});return}}catch(e){}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="سجل السيطرة.pdf";document.body.append(a);a.click();setTimeout(()=>a.remove(),500);
