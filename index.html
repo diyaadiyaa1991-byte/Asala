@@ -417,14 +417,14 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 .mhctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 12px;font:14px system-ui,sans-serif}
 .mhctl label{display:inline-flex;gap:4px;align-items:center}
 .mhctl select,.mhctl input[type=file]{font:inherit;font-size:13px}
-.mhg{display:grid;grid-template-columns:1fr 1.5fr 1.5fr;align-items:center;gap:6px}
+.mhg{display:grid;grid-template-columns:1fr 1.3fr 1.7fr;align-items:center;gap:6px}
 .mhg .mhl{white-space:nowrap}
 .mhc{text-align:center;font-size:.93em;white-space:nowrap}
 .mhl{text-align:left}
 .mhbsm{font-family:"Amiri","Noto Naskh Arabic",serif;font-size:1.36em;text-align:center}
 .mhtitle{text-align:center;font-weight:800;font-size:1.07em;margin-top:4px;white-space:nowrap}
 .mhf{display:inline-block;min-width:70px;border-bottom:1px dotted #000;padding:0 4px;outline:none;text-align:center}
-.mhf.wd{min-width:110px}
+.mhf.wd{min-width:90px}
 .mhf.sm{min-width:40px}
 .mhrow{margin-top:4px}
 .mht{width:100%;border-collapse:collapse;margin-top:10px;font-size:.93em;table-layout:fixed}
@@ -6721,8 +6721,8 @@ function mhPageHtml(d){
   }
   const logo=(d.logo&&d.logoOn!==false)?'<img class="mhlogo" src="'+d.logo+'" alt="">':'';
   return '<section class="mhp'+(d.orient==="l"?' land':'')+(d.bold?' bold':'')+'" data-mh="1" style="--fs:'+((d.fs||100)/100)+'">'+
-    '<div class="mhg"><div>ادارة '+F("ad")+'</div><div class="mhbsm">'+logo+'بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيمِ</div><div class="mhl">اليوم/ '+F("day","sm")+'</div></div>'+
-    '<div class="mhg"><div>'+F("school","wd")+'</div><div></div><div class="mhl">التاريخ / '+F("date","wd")+'</div></div>'+
+    '<div class="mhg"><div>ادارة '+F("ad")+'</div><div class="mhbsm">'+logo+'بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيمِ</div><div></div></div>'+
+    '<div class="mhg"><div>'+F("school","wd")+'</div><div></div><div class="mhl">اليوم/ '+F("day","sm")+' &nbsp; التاريخ / '+F("date","wd")+'</div></div>'+
     '<div class="mhg"><div></div><div class="mhtitle">محضر تصحيح وتدقيق الدفاتر الامتحانية</div><div class="mhl">المادة/ '+F("subj","wd")+'</div></div>'+
     '<div class="mhg"><div></div><div class="mhc">الخاص بامتحانات نهاية السنة للعام الدراسي '+F("year","sm")+' الدور '+F("round","sm")+'</div><div class="mhl">الصف/ '+F("cls","wd")+'</div></div>'+
     '<div class="mhrow">اجتمعت لجنة '+F("committee","wd")+' بتاريخ '+F("date2","wd")+' مصادف يوم '+F("day2","wd")+'</div>'+
