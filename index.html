@@ -679,7 +679,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 54</span>
+    <span class="ver" id="ver">الإصدار 55</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7057,12 +7057,15 @@ function scNum(ov,id,def,min){
   if(!isFinite(v))v=def;
   return Math.max(min,v);
 }
+let SC_LAST={w:120,h:30};
 function scSizeBtns(k){
   if(!SC_TBL[k])return"";
-  return '<label class="sc-sz">عرض العمود <input id="scUW" type="text" inputmode="decimal" value="120"></label>'+
+  const L=scLayOf(scData(),k);
+  const wv=(L.w&&L.w.find(x=>x))||SC_LAST.w, hv=L.rh||SC_LAST.h;
+  return '<label class="sc-sz">عرض العمود <input id="scUW" type="text" inputmode="decimal" value="'+wv+'"></label>'+
     '<button type="button" class="orb sc-szb" data-d="w" data-all="0">عرض: هذا الكتاب</button>'+
     '<button type="button" class="orb sc-szb" data-d="w" data-all="1">عرض: كل الكتب</button>'+
-    '<label class="sc-sz">ارتفاع الصف <input id="scUH" type="text" inputmode="decimal" value="30"></label>'+
+    '<label class="sc-sz">ارتفاع الصف <input id="scUH" type="text" inputmode="decimal" value="'+hv+'"></label>'+
     '<button type="button" class="orb sc-szb" data-d="h" data-all="0">ارتفاع: هذا الكتاب</button>'+
     '<button type="button" class="orb sc-szb" data-d="h" data-all="1">ارتفاع: كل الكتب</button>'+
     '<button type="button" class="orb" id="scAuto">✨ احسب تلقائياً</button>';
@@ -7236,7 +7239,8 @@ function scRender(){
   if($s("scUndo"))$s("scUndo").onclick=scUndo;
   ov.querySelectorAll(".sc-szb").forEach(b=>b.onclick=()=>{
     const dim=b.dataset.d;
-    const v=dim==="w"?scNum(ov,"scUW",120,20):scNum(ov,"scUH",30,10);
+    const v=dim==="w"?scNum(ov,"scUW",SC_LAST.w,20):scNum(ov,"scUH",SC_LAST.h,10);
+    if(dim==="w")SC_LAST.w=v;else SC_LAST.h=v;
     scApplySize(dim,v,b.dataset.all==="1");
   });
   if(ov.querySelector("#scAuto"))ov.querySelector("#scAuto").onclick=scAutoFit;
