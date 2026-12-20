@@ -439,6 +439,7 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 th:focus-within>.sc-rzw{display:block}
 tr:focus-within>td:first-child>.sc-rzh{display:block}
 .sc-tb th,.sc-tb td{vertical-align:middle;text-align:center}
+.sc-tb .al-c{text-align:center!important}.sc-tb .al-r{text-align:right!important}.sc-tb .al-l{text-align:left!important}
 .sc-rzoff .sc-rzw,.sc-rzoff .sc-rzh{display:none}
 @media print{.sc-rzw,.sc-rzh{display:none!important}}
 .sc-float{position:fixed;z-index:9999;display:flex;gap:4px;flex-wrap:wrap;max-width:300px;background:#0a3550;border-radius:12px;padding:5px;box-shadow:0 8px 20px rgb(0 0 0/.3)}
@@ -686,7 +687,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 57</span>
+    <span class="ver" id="ver">الإصدار 58</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6954,7 +6955,7 @@ const SC_TBL={
   part:{per:5,title:"الموضوع / إعداد طالب المدرسة<br>المشتركين في الامتحانات",heads:["الصف","عدد الطالب"],cols:["c0","c1"],defs:(k,c)=>c==="c0"?SC_PART_L[k]:""},
   com:{num:true,per:8,title:"الموضوع / أسماء اللجنة التدقيقية",heads:["الاسم الثلاثي","العنوان الوظيفي","المنصب","التوقيع"],cols:["c0","c1","c2","c3"],defs:(k,c)=>c==="c2"?(k===0?"رئيس اللجنة":"عضوا"):""},
   dist:{num:true,per:25,title:"توزيع المراقبات اثناء الامتحانات<br><span class='sc-u2'>ايام الامتحانات</span>",heads:SC_DAYS.slice(),cols:["c0","c1","c2","c3","c4","c5","c6","c7"]},
-  abs:{paged:true,per:12,head:false,band:true,title:"غيابات الطلبة في الامتحانات",heads:["اليوم والتأريخ","الصف","المادة","رقم القاعة","القطاع","اسم المراقب","التوقيع"],cols:SC_C7},
+  abs:{paged:true,per:20,head:false,band:true,title:"غيابات الطلبة في الامتحانات",heads:["اسم المراقب","رقم القاعة","القطاع","الصف","المادة","التوقيع"],cols:["c0","c1","c2","c3","c4","c5"],w:[191,108,144,57,54,140]},
   dlm:{paged:true,per:12,head:false,band:true,title:"تسليم واستلام الدفاتر الامتحانية للمراقبين",heads:["اليوم والتأريخ","رقم القاعة","اسم المراقب","عدد الدفاتر قبل الامتحان","عدد الدفاتر بعد الامتحان","اسم المستلم","التوقيع"],cols:SC_C7},
   dlf:{paged:true,per:20,head:false,band:true,title:"تسليم واستلام الدفاتر الامتحانية بين الادارة والفاحصين",heads:["اليوم والتأريخ","المادة","الصف","عدد الدفاتر","اسم الفاحص","التوقيع","استلام اللجنة للدفاتر وتوقيعه"],cols:SC_C7},
   qa:{paged:true,per:10,head:false,band:true,title:"استالم الاسئلة واالجوبة",heads:["اليوم والتأريخ","الصف","المادة","الاسئلة","الاجوبة","اسم المدرس","توقيع المدير وتوقيعه"],cols:SC_C7}
@@ -6969,23 +6970,23 @@ function scPerOf(d,key){const L=d.lay&&d.lay[key];return (L&&L.per)||SC_TBL[key]
 function scTbl(d,key){
   const T=SC_TBL[key];
   const L=d.lay&&d.lay[key]?d.lay[key]:{heads:T.heads,cols:T.cols};
-  const W=L.w||[],RH=(d.rh&&d.rh[key])||{};
+  const W=L.w||T.w||[],RH=(d.rh&&d.rh[key])||{};
   const rows=scRowsOf(d,key);
   const per0=scPerOf(d,key);
   const per=T.paged?per0:Math.max(per0,rows.length);
   const pages=T.paged?Math.max(1,Math.ceil(rows.length/per)):1;
-  const th=(T.num?"<th>ت</th>":"")+L.heads.map((h,i)=>'<th contenteditable data-hd="'+key+'" data-i="'+i+'"'+(W[i]?' style="width:'+W[i]+'px"':'')+'><i class="sc-rzw" contenteditable="false" data-rzw="'+i+'"></i>'+esc(h)+"</th>").join("");
+  const th=(T.num?"<th>ت</th>":"")+L.heads.map((h,i)=>'<th class="al-'+((L.al&&L.al[L.cols[i]])||"c")+'" contenteditable data-hd="'+key+'" data-i="'+i+'"'+(W[i]?' style="width:'+W[i]+'px"':'')+'><i class="sc-rzw" contenteditable="false" data-rzw="'+i+'"></i>'+esc(h)+"</th>").join("");
   let out="";
   for(let p=0;p<pages;p++){
     let tr="";
     for(let i=0;i<per;i++){const k=p*per+i,r=rows[k]||{};
       const hv=RH[k]||L.rh;const hg=hv?' style="height:'+hv+'px"':'';
-      const cells=L.cols.map((c,ci)=>{const v=r[c]!=null?r[c]:(T.defs?T.defs(k,c):"");return '<td contenteditable data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'">'+(ci===0?'<i class="sc-rzh" contenteditable="false" data-rzh="'+k+'"></i>':'')+esc(v)+"</td>"}).join("");
+      const cells=L.cols.map((c,ci)=>{const v=r[c]!=null?r[c]:(T.defs?T.defs(k,c):"");return '<td class="al-'+((r["_"+c])||(L.al&&L.al[c])||"c")+'" contenteditable data-tb="'+key+'" data-r="'+k+'" data-c="'+c+'">'+(ci===0?'<i class="sc-rzh" contenteditable="false" data-rzh="'+k+'"></i>':'')+esc(v)+"</td>"}).join("");
       tr+='<tr'+hg+'>'+(T.num?"<td>"+arNum(k+1)+"</td>":"")+cells+"</tr>";
     }
     let bh='<div class="'+(T.band?'sc-band':'sc-title sc-u')+'">'+T.title+'</div>';
     if(key==="abs"){const m=(d.mt&&d.mt.abs)||{};
-      bh='<div class="sc-bandrow"><div class="sc-meta"><div>اليوم: <span class="scf" contenteditable="true" data-mt="abs" data-f="day">'+esc(m.day||"")+'</span></div><div>التاريخ: <span class="scf" contenteditable="true" data-mt="abs" data-f="date">'+esc(m.date||"")+'</span></div></div><div class="sc-band">'+T.title+'</div><div class="sc-bsp"></div></div>';}
+      bh='<div class="sc-bandrow"><div class="sc-meta"><div>اليوم: <span class="scf" contenteditable="true" data-mt="abs" data-f="day">'+esc(m.day||"")+'</span></div><div>التاريخ: <span class="scf" contenteditable="true" data-mt="abs" data-f="date">'+esc(m.date||"")+'</span></div></div><div class="sc-band">'+T.title+'<br><span class="scf" contenteditable="true" data-mt="abs" data-f="year">'+esc(m.year||"")+'</span></div><div class="sc-bsp"></div></div>';}
     out+=scPageHtml(d,(T.head===false?'':scHeadBlock(d))+bh+'<table class="sc-tb" data-key="'+key+'"><thead><tr>'+th+"</tr></thead><tbody>"+tr+"</tbody></table>"+(pages>1?'<div class="sc-pg">صفحة '+arNum(p+1)+" من "+arNum(pages)+"</div>":""));
   }
   return out;
@@ -7180,6 +7181,8 @@ function scFloatPos(){
   f.innerHTML=(row?'<button type="button" data-fa="row+">⬇ صف تحته</button><button type="button" data-fa="row-">− الصف</button><button type="button" data-fa="rowU">⬆ حرّك الصف لفوق</button><button type="button" data-fa="rowD">⬇ حرّك الصف لتحت</button>':'')+
     '<button type="button" data-fa="col+">➡ عمود بجنبه</button><button type="button" data-fa="col-">− العمود</button>'+
     '<button type="button" data-fa="colL">⬅ حرّك العمود لليسار</button><button type="button" data-fa="colR">➡ حرّك العمود لليمين</button>'+
+    (row?'<button type="button" data-fa="al-c">خلية: وسط</button><button type="button" data-fa="al-r">خلية: يمين</button><button type="button" data-fa="al-l">خلية: يسار</button>':'')+
+    '<button type="button" data-fa="cal-c">عمود: وسط</button><button type="button" data-fa="cal-r">عمود: يمين</button><button type="button" data-fa="cal-l">عمود: يسار</button>'+
     '<button type="button" data-fa="undo">↶ رجوع</button>';
   const r=t.getBoundingClientRect();
   f.style.top=Math.min(innerHeight-60,Math.max(4,r.bottom+6))+"px";
@@ -7219,6 +7222,11 @@ function scAct(a){
   }else if(a==="rowU"||a==="rowD"){
     const r=SC_FOC.r,j=a==="rowU"?r-1:r+1;
     if(j>=0){while(rows.length<=Math.max(r,j))rows.push({});[rows[r],rows[j]]=[rows[j],rows[r]]}
+  }else if(a.startsWith("al-")){
+    if(SC_FOC.r!=null&&SC_FOC.cid){while(rows.length<=SC_FOC.r)rows.push({});rows[SC_FOC.r]["_"+SC_FOC.cid]=a.slice(3)}
+  }else if(a.startsWith("cal-")){
+    const cid=L.cols[colIdx()];
+    if(cid){L.al=L.al&&typeof L.al==="object"?L.al:{};L.al[cid]=a.slice(4)}
   }else if(a==="col+"){
     const idx=colIdx()+1;
     L.cols.splice(idx,0,"x"+Date.now().toString(36));L.heads.splice(idx,0,"عمود جديد");
