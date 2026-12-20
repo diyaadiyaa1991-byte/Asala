@@ -417,13 +417,14 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 .mhctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 12px;font:14px system-ui,sans-serif}
 .mhctl label{display:inline-flex;gap:4px;align-items:center}
 .mhctl select,.mhctl input[type=file]{font:inherit;font-size:13px}
-.mhg{display:grid;grid-template-columns:1fr 1.7fr 1fr;align-items:center;gap:6px}
+.mhg{display:grid;grid-template-columns:1fr 1.5fr 1.5fr;align-items:center;gap:6px}
+.mhg .mhl{white-space:nowrap}
 .mhc{text-align:center;font-size:.93em;white-space:nowrap}
 .mhl{text-align:left}
 .mhbsm{font-family:"Amiri","Noto Naskh Arabic",serif;font-size:1.36em;text-align:center}
 .mhtitle{text-align:center;font-weight:800;font-size:1.07em;margin-top:4px;white-space:nowrap}
 .mhf{display:inline-block;min-width:70px;border-bottom:1px dotted #000;padding:0 4px;outline:none;text-align:center}
-.mhf.wd{min-width:150px}
+.mhf.wd{min-width:110px}
 .mhf.sm{min-width:40px}
 .mhrow{margin-top:4px}
 .mht{width:100%;border-collapse:collapse;margin-top:10px;font-size:.93em;table-layout:fixed}
@@ -431,9 +432,9 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 .mht th{background:#fff;font-weight:700;height:auto;padding:4px 2px}
 .mht td.mr{text-align:right;outline:none}
 .mht tfoot td{border:0;font-size:.86em;height:auto;padding-top:2px}
-.mhft{margin-top:16px;display:grid;grid-template-columns:2.4fr 1fr 1fr 1.25fr 1.9fr;direction:rtl;font-size:1em;line-height:2.3;gap:6px}
+.mhft{margin-top:16px;display:grid;grid-template-columns:1.8fr 1fr 1fr 1.1fr 2.2fr;direction:rtl;font-size:.92em;line-height:2.3;gap:4px}
 .mhft .fc{display:flex;flex-direction:column}
-.mhft .fc>div{white-space:nowrap}
+.mhft .fc>div{white-space:normal;line-height:1.9}
 .mhft .ph{display:inline-block;min-width:60px;border-bottom:1px dotted #000;text-align:center}
 body.orprint #mhov .orbar,body.orprint #mhov .orempty,body.orprint #mhov .mhctl{display:none!important}
 body.orprint #mhov .orpages{padding:0;margin:0;display:block}
@@ -6722,8 +6723,8 @@ function mhPageHtml(d){
   return '<section class="mhp'+(d.orient==="l"?' land':'')+(d.bold?' bold':'')+'" data-mh="1" style="--fs:'+((d.fs||100)/100)+'">'+
     '<div class="mhg"><div>ادارة '+F("ad")+'</div><div class="mhbsm">'+logo+'بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيمِ</div><div class="mhl">اليوم/ '+F("day","sm")+'</div></div>'+
     '<div class="mhg"><div>'+F("school","wd")+'</div><div></div><div class="mhl">التاريخ / '+F("date","wd")+'</div></div>'+
-    '<div class="mhg"><div>المادة/ '+F("subj")+'</div><div class="mhtitle">محضر تصحيح وتدقيق الدفاتر الامتحانية</div><div></div></div>'+
-    '<div class="mhg"><div>الصف/ '+F("cls")+'</div><div class="mhc">الخاص بامتحانات نهاية السنة للعام الدراسي '+F("year","sm")+' الدور '+F("round","sm")+'</div><div></div></div>'+
+    '<div class="mhg"><div></div><div class="mhtitle">محضر تصحيح وتدقيق الدفاتر الامتحانية</div><div class="mhl">المادة/ '+F("subj","wd")+'</div></div>'+
+    '<div class="mhg"><div></div><div class="mhc">الخاص بامتحانات نهاية السنة للعام الدراسي '+F("year","sm")+' الدور '+F("round","sm")+'</div><div class="mhl">الصف/ '+F("cls","wd")+'</div></div>'+
     '<div class="mhrow">اجتمعت لجنة '+F("committee","wd")+' بتاريخ '+F("date2","wd")+' مصادف يوم '+F("day2","wd")+'</div>'+
     '<div class="mhrow">لغرض تصحيح وتدقيق دفاتر المادة '+F("subj2")+' صف '+F("cls2")+' البالغ عددها '+F("count")+'</div>'+
     '<div class="mhrow">عدد المشاركين '+F("participants")+' عدد الممتحنين '+F("examiners")+' غياب '+F("absent")+' سافي من الدفاتر '+F("remaining")+'</div>'+
