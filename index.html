@@ -431,8 +431,9 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 .mht th{background:#fff;font-weight:700;height:auto;padding:4px 2px}
 .mht td.mr{text-align:right;outline:none}
 .mht tfoot td{border:0;font-size:.86em;height:auto;padding-top:2px}
-.mhft{margin-top:14px;font-size:14px;line-height:2.2}
-.mhft .r{display:flex;justify-content:space-between;gap:10px}
+.mhft{margin-top:16px;display:grid;grid-template-columns:2.4fr 1fr 1fr 1.25fr 1.9fr;direction:rtl;font-size:1em;line-height:2.3;gap:6px}
+.mhft .fc{display:flex;flex-direction:column}
+.mhft .fc>div{white-space:nowrap}
 .mhft .ph{display:inline-block;min-width:60px;border-bottom:1px dotted #000;text-align:center}
 body.orprint #mhov .orbar,body.orprint #mhov .orempty,body.orprint #mhov .mhctl{display:none!important}
 body.orprint #mhov .orpages{padding:0;margin:0;display:block}
@@ -6731,9 +6732,11 @@ function mhPageHtml(d){
     '<tbody>'+rows+'</tbody>'+
     '<tfoot><tr><td></td><td>الترقيم</td><td>الترقيم</td><td>الترقيم</td><td>الترقيم</td><td>الترقيم</td></tr></tfoot></table>'+
     '<div class="mhft">'+
-      '<div class="r"><span>1) '+FT("members","wd")+'</span><span>عدد المشاركون ( '+FT("partCount","sm")+' )</span></div>'+
-      '<div class="r"><span>2) ناجحون ( '+FT("pass","sm")+' )</span><span>3) راسبون ( '+FT("fail","sm")+' )</span></div>'+
-      '<div class="r"><span>4) نسبة النجاح ( '+FT("rate","sm")+' ) %</span><span>5) رئيس اللجنة الامتحانية ( '+FT("chair","wd")+' )</span></div>'+
+      '<div class="fc"><div>1) أعضاء اللجنة كل من '+FT("members","wd")+'</div><div>عدد المشاركون ( '+FT("partCount","sm")+' )</div></div>'+
+      '<div class="fc"><div>2)</div><div>ناجحون ( '+FT("pass","sm")+' )</div></div>'+
+      '<div class="fc"><div>3)</div><div>راسبون ( '+FT("fail","sm")+' )</div></div>'+
+      '<div class="fc"><div>4)</div><div>نسبة النجاح ( '+FT("rate","sm")+' ) %</div></div>'+
+      '<div class="fc"><div>5)</div><div>رئيس اللجنة الامتحانية ( '+FT("chair","sm")+' )</div></div>'+
     '</div>'+
   '</section>';
 }
