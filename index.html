@@ -403,11 +403,32 @@ body.twin .page::before,#frameP{display:none}
 .ort td.wd{font-size:10.5px}
 .orseq{float:left;font-size:10px;font-weight:400;margin-top:4px}
 .orsig{display:flex;justify-content:space-between;margin-top:12px;font-size:12px;padding:0 10mm}
-body.orprint > *:not(#orov){display:none!important}
-body.orprint #orov{position:static!important;background:#fff!important;overflow:visible!important;display:block!important;z-index:auto!important}
+body.orprint > *:not(#orov):not(#mhov){display:none!important}
+body.orprint #orov:not([hidden]),body.orprint #mhov:not([hidden]){position:static!important;background:#fff!important;overflow:visible!important;display:block!important;z-index:auto!important}
 body.orprint .noprint{display:none!important}
 body.orprint .orpages{padding:0;gap:0;display:block}
 body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-after:page;width:210mm;height:297mm;padding:9mm 9mm}
+/* minutes sheet (محضر التصحيح) */
+.mhp{width:210mm;height:297mm;box-sizing:border-box;padding:10mm 12mm;background:#fff;color:#000;box-shadow:0 2px 10px rgb(0 0 0/.15);font-family:"Traditional Arabic","Simplified Arabic","Amiri","Noto Naskh Arabic",serif;font-size:14px;line-height:1.9;margin:0 auto 12px;overflow:hidden}
+.mhg{display:grid;grid-template-columns:1fr 1.7fr 1fr;align-items:center;gap:6px}
+.mhc{text-align:center;font-size:13px;white-space:nowrap}
+.mhl{text-align:left}
+.mhbsm{font-family:"Amiri","Noto Naskh Arabic",serif;font-size:19px;text-align:center}
+.mhtitle{text-align:center;font-weight:800;font-size:15px;margin-top:4px;white-space:nowrap}
+.mhf{display:inline-block;min-width:70px;border-bottom:1px dotted #000;padding:0 4px;outline:none;text-align:center}
+.mhf.wd{min-width:150px}
+.mhf.sm{min-width:40px}
+.mhrow{margin-top:4px}
+.mht{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;table-layout:fixed}
+.mht th,.mht td{border:1px solid #000;padding:0 3px;height:var(--mh,30px);text-align:center;vertical-align:middle}
+.mht th{background:#fff;font-weight:700;height:auto;padding:4px 2px}
+.mht td.mr{text-align:right;outline:none}
+.mht tfoot td{border:0;font-size:12px;height:auto;padding-top:2px}
+.mhft{margin-top:14px;font-size:14px;line-height:2.2}
+.mhft .r{display:flex;justify-content:space-between;gap:10px}
+.mhft .ph{display:inline-block;min-width:60px;border-bottom:1px dotted #000;text-align:center}
+body.orprint #mhov .orbar,body.orprint #mhov .orempty{display:none!important}
+body.orprint #mhov .mhp{box-shadow:none;margin:0;page-break-after:auto}
 </style>
 <style>/* ===================== teacher plans (الخطط) ===================== */
 #plApp{position:fixed;inset:0;z-index:35;background:#eef1f5;overflow:auto;-webkit-overflow-scrolling:touch;color:#111}
@@ -557,6 +578,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="g" id="bMic">🎤 إملاء صوتي</button>
     <button class="g" id="bCmds" title="كل أوامر الصوت والرموز">📋 أوامر الصوت</button>
     <button class="g" id="bOral" title="سجل الامتحان الشفوي">📋 الشفوي</button>
+    <button class="g" id="bMinutes" title="محضر تصحيح وتدقيق الدفاتر">📝 محضر الامتحانات</button>
     <button class="g" id="bQuran" title="أدرج آيات من القرآن الكريم بالتشكيل">📖 القرآن</button>
     <button id="bSave">💾 حفظ ملف</button>
     <button id="bOpen">📂 فتح ملف</button>
@@ -6637,8 +6659,8 @@ function openOral(){
   q("orPdf").onclick=()=>orPdfFile();
 }
 /* browser print (Ctrl+P / Save as PDF) while the oral sheet is open: print only the sheets */
-window.addEventListener("beforeprint",()=>{const ov=document.getElementById("orov");
-  if(ov&&!ov.hidden){document.body.classList.add("orprint");
+window.addEventListener("beforeprint",()=>{const ov=document.querySelector("#orov:not([hidden]),#mhov:not([hidden])");
+  if(ov){document.body.classList.add("orprint");
     if(!document.getElementById("orPg")){const st=document.createElement("style");st.id="orPg";st.textContent="@page{size:A4 portrait;margin:0}";document.head.append(st)}}});
 window.addEventListener("afterprint",()=>{document.body.classList.remove("orprint");const st=document.getElementById("orPg");if(st)st.remove()});
 function orPrint(){
@@ -6662,6 +6684,89 @@ async function orPdfFile(){
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"الشفوي"});return}}catch(e){}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="الشفوي.pdf";document.body.append(a);a.click();setTimeout(()=>a.remove(),500);
 }
+
+/* ===== محضر تصحيح وتدقيق الدفاتر الامتحانية ===== */
+const MH_F=[["ad","ادارة التربية"],["school","ثانوية الرطبة للبنات"],["day",""],["date",""],["subj",""],["cls",""],["year","2025/2026"],["round","الثاني"],["committee",""],["date2",""],["day2",""],["count",""],["participants",""],["examiners",""],["absent",""],["remaining",""],["subj2",""],["cls2",""]];
+const MH_FT=[["members","أعضاء اللجنة كل من"],["partCount","عدد المشاركون"],["pass","ناجحون"],["fail","راسبون"],["rate","نسبة النجاح"],["chair","رئيس اللجنة الامتحانية"]];
+function mhData(){
+  let d=null;try{d=JSON.parse(localStorage.getItem((typeof KEY!=="undefined"?KEY:"asala")+"-mh")||"null")}catch(e){}
+  if(!d||typeof d!=="object")d={};
+  d.f=d.f||{};d.ft=d.ft||{};d.rows=Array.isArray(d.rows)?d.rows:[];
+  return d;
+}
+function mhSave(d){try{localStorage.setItem((typeof KEY!=="undefined"?KEY:"asala")+"-mh",JSON.stringify(d))}catch(e){}}
+function mhVal(d,k,def){return d.f[k]!=null?d.f[k]:(def||"")}
+function mhFt(d,k){return d.ft[k]!=null?d.ft[k]:""}
+function mhPageHtml(d){
+  const F=(k,cls)=>{const v=d.f[k]!=null?d.f[k]:(k==="subj2"?d.f.subj:k==="cls2"?d.f.cls:"");return '<span class="mhf '+(cls||"")+'" contenteditable data-mf="'+k+'">'+esc(v||"")+'</span>'};
+  const FT=(k,cls)=>'<span class="mhf '+(cls||"")+'" contenteditable data-ft="'+k+'">'+esc(mhFt(d,k))+'</span>';
+  const n=Math.max(8,d.rows.length);
+  let rows="";
+  for(let i=0;i<n;i++){const r=d.rows[i]||{};
+    rows+='<tr><td>'+arNum(i+1)+'</td>'+
+      ['name','corr','ver'].map(c=>'<td class="mr" contenteditable data-r="'+i+'" data-c="'+c+'">'+esc(r[c]||"")+'</td>').join('')+
+      '<td contenteditable data-r="'+i+'" data-c="sig"></td><td class="mr" contenteditable data-r="'+i+'" data-c="notes">'+esc(r.notes||"")+'</td></tr>';
+  }
+  return '<section class="mhp" data-mh="1">'+
+    '<div class="mhg"><div>ادارة '+F("ad")+'</div><div class="mhbsm">بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيمِ</div><div class="mhl">اليوم/ '+F("day","sm")+'</div></div>'+
+    '<div class="mhg"><div>'+F("school","wd")+'</div><div></div><div class="mhl">التاريخ / '+F("date","wd")+'</div></div>'+
+    '<div class="mhg"><div>المادة/ '+F("subj")+'</div><div class="mhtitle">محضر تصحيح وتدقيق الدفاتر الامتحانية</div><div></div></div>'+
+    '<div class="mhg"><div>الصف/ '+F("cls")+'</div><div class="mhc">الخاص بامتحانات نهاية السنة للعام الدراسي '+F("year","sm")+' الدور '+F("round","sm")+'</div><div></div></div>'+
+    '<div class="mhrow">اجتمعت لجنة '+F("committee","wd")+' بتاريخ '+F("date2","wd")+' مصادف يوم '+F("day2","wd")+'</div>'+
+    '<div class="mhrow">لغرض تصحيح وتدقيق دفاتر المادة '+F("subj2")+' صف '+F("cls2")+' البالغ عددها '+F("count")+'</div>'+
+    '<div class="mhrow">عدد المشاركين '+F("participants")+' عدد الممتحنين '+F("examiners")+' غياب '+F("absent")+' سافي من الدفاتر '+F("remaining")+'</div>'+
+    '<table class="mht" style="--mh:'+(d.rh||30)+'px"><colgroup><col style="width:5%"><col style="width:27%"><col style="width:20%"><col style="width:20%"><col style="width:13%"><col style="width:15%"></colgroup>'+
+    '<thead><tr><th>ت</th><th>اسم المدرس او المدرسة</th><th>السؤال الذي قام بتصحيحه</th><th>السؤال الذي قام بتدقيقه</th><th>توقيع</th><th>الملاحظات</th></tr></thead>'+
+    '<tbody>'+rows+'</tbody>'+
+    '<tfoot><tr><td></td><td>الترقيم</td><td>الترقيم</td><td>الترقيم</td><td>الترقيم</td><td>الترقيم</td></tr></tfoot></table>'+
+    '<div class="mhft">'+
+      '<div class="r"><span>1) '+FT("members","wd")+'</span><span>عدد المشاركون ( '+FT("partCount","sm")+' )</span></div>'+
+      '<div class="r"><span>2) ناجحون ( '+FT("pass","sm")+' )</span><span>3) راسبون ( '+FT("fail","sm")+' )</span></div>'+
+      '<div class="r"><span>4) نسبة النجاح ( '+FT("rate","sm")+' ) %</span><span>5) رئيس اللجنة الامتحانية ( '+FT("chair","wd")+' )</span></div>'+
+    '</div>'+
+  '</section>';
+}
+/* two fields share the same key in the form: subj2/cls2 mirror subj/cls */
+function openMin(){
+  let ov=document.getElementById("mhov");
+  if(!ov){ov=document.createElement("div");ov.id="mhov";ov.className="orfull";document.body.append(ov)}
+  ov.hidden=false;
+  const d=mhData();
+  ov.innerHTML='<div class="orbar"><b>📝 محضر تصحيح وتدقيق الدفاتر</b>'+
+    '<button type="button" class="orb" id="mhPrint">🖨️ طباعة</button>'+
+    '<button type="button" class="orb" id="mhPdf">📄 PDF</button>'+
+    '<button type="button" class="orb" id="mhAdd">+ صف</button>'+
+    '<button type="button" class="orb" id="mhClose">✖ إغلاق</button></div>'+
+    '<p class="orempty" style="padding:6px 12px">اكتب مباشرة على الورقة. الحقول الصغيرة هي الفراغات، والكليشة تتغير من نفس الورقة.</p>'+
+    '<div class="orpages" id="mhPages">'+mhPageHtml(d)+'</div>';
+  const pages=ov.querySelector("#mhPages");
+  ov.querySelector("#mhClose").onclick=()=>{ov.hidden=true};
+  ov.querySelector("#mhPrint").onclick=()=>window.print();
+  ov.querySelector("#mhPdf").onclick=mhPdf;
+  ov.querySelector("#mhAdd").onclick=()=>{const dd=mhData();if(dd.rows.length>=20){toast("أكثر من ٢٠ صف ما ينطبع بصفحة واحدة");return}const n=Math.max(8,dd.rows.length)+1;while(dd.rows.length<n)dd.rows.push({});mhSave(dd);openMin()};
+  ov.oninput=e=>{const t=e.target;const dd=mhData();
+    if(t.dataset&&t.dataset.mf!=null){
+      dd.f[t.dataset.mf]=t.textContent.trim();
+      if(t.dataset.mf==="subj")ov.querySelectorAll('[data-mf="subj2"]').forEach(x=>x.textContent=t.textContent.trim());
+      if(t.dataset.mf==="cls")ov.querySelectorAll('[data-mf="cls2"]').forEach(x=>x.textContent=t.textContent.trim());
+    }else if(t.dataset&&t.dataset.ft!=null){dd.ft[t.dataset.ft]=t.textContent.trim()}
+    else if(t.dataset&&t.dataset.r!=null){const i=+t.dataset.r;dd.rows[i]=dd.rows[i]||{};dd.rows[i][t.dataset.c]=t.textContent.trim()}
+    else return;
+    mhSave(dd);
+  };
+  pages.dataset.ok="1";
+}
+async function mhPdf(){
+  const {jsPDF}=window.jspdf;
+  const page=document.querySelector("#mhPages .mhp");if(!page)return;
+  const pdf=new jsPDF({unit:"mm",format:"a4",orientation:"portrait",compress:true});
+  const c=await shotFO(page,2);
+  pdf.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,210,297);
+  const blob=pdf.output("blob");const file=new File([blob],"محضر التصحيح.pdf",{type:"application/pdf"});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"محضر التصحيح"});return}}catch(e){}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="محضر التصحيح.pdf";document.body.append(a);a.click();setTimeout(()=>a.remove(),500);
+}
+$("bMinutes").onclick=openMin;
 function openQuran(){
   const d=qrData();
   const H=`<div class="vhbox qrbox" role="dialog" aria-label="القرآن الكريم">
