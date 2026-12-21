@@ -683,6 +683,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="g" id="bOral" title="سجل الامتحان الشفوي">📋 الشفوي</button>
     <button class="g" id="bMinutes" title="محضر تصحيح وتدقيق الدفاتر">📝 محضر الامتحانات</button>
     <button class="g" id="bSC" title="سجل السيطرة الامتحانية">📑 سجل السيطرة</button>
+    <button class="g" id="bTT" title="جدول المدرسة الأسبوعي">📅 جدول المدرسة</button>
     <button class="g" id="bQuran" title="أدرج آيات من القرآن الكريم بالتشكيل">📖 القرآن</button>
     <button id="bSave">💾 حفظ ملف</button>
     <button id="bOpen">📂 فتح ملف</button>
@@ -697,7 +698,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 62</span>
+    <span class="ver" id="ver">الإصدار 63</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7342,6 +7343,17 @@ async function scPdf(){
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="سجل السيطرة.pdf";document.body.append(a);a.click();setTimeout(()=>a.remove(),500);
 }
 $("bSC").onclick=openSC;
+$("bTT").onclick=()=>{
+  let ov=document.getElementById("ttov");
+  if(!ov){
+    ov=document.createElement("div");ov.id="ttov";
+    ov.style.cssText="position:fixed;inset:0;z-index:9000;background:#fff;display:flex;flex-direction:column";
+    ov.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#1d6b8e;color:#fff;font-weight:700"><span>📅 جدول المدرسة</span><button id="ttX" style="font:inherit;border:0;border-radius:8px;padding:6px 12px;background:#fff;color:#1d6b8e;font-weight:700">✕ إغلاق</button></div><iframe src="school-timetable.html" title="جدول المدرسة" style="flex:1;width:100%;border:0"></iframe>';
+    document.body.append(ov);
+    ov.querySelector("#ttX").onclick=()=>{ov.hidden=true};
+  }
+  ov.hidden=false;
+};
 
 function openQuran(){
   const d=qrData();
