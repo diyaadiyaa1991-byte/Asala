@@ -467,8 +467,6 @@ tr:focus-within>td:first-child>.sc-rzh{display:block}
 .sc-pf::before{content:"";position:absolute;left:4mm;top:4mm;right:4mm;bottom:4mm;border:1.5px solid #000;pointer-events:none}
 .sc-fl{color:#fff;font-size:12px;display:inline-flex;align-items:center;gap:4px}
 .sc-fl input{width:58px;font:inherit;border:0;border-radius:6px;padding:3px;text-align:center}
-#prStamp{display:none}
-body.orprint #prStamp{display:block!important;position:fixed;top:3mm;left:6mm;font:9px Arial,sans-serif;color:#000;direction:ltr;z-index:99999}
 .sc-pg{font-size:11px;text-align:center;margin-top:8px;color:#444}
 .sc-u2{font-size:.9em}
 .sc-pages[data-bold="1"] .scp{font-weight:700;-webkit-text-stroke:.3px #000}
@@ -702,7 +700,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 67</span>
+    <span class="ver" id="ver">الإصدار 68</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6770,14 +6768,12 @@ function openOral(){
 /* browser print (Ctrl+P / Save as PDF) while the oral sheet is open: print only the sheets */
 window.addEventListener("beforeprint",()=>{const ov=document.querySelector(".orfull:not([hidden])");
   if(ov){document.body.classList.add("orprint");
-    let stp=document.getElementById("prStamp");if(!stp){stp=document.createElement("div");stp.id="prStamp";document.body.append(stp)}
-    stp.textContent=new Date().toLocaleString("en-GB",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
     const land=!!document.querySelector("#mhov:not([hidden]) .mhp.land");
     let st=document.getElementById("orPg");if(!st){st=document.createElement("style");st.id="orPg";document.head.append(st)}
     const scO=document.querySelector("#scov:not([hidden])");
     if(scO){const d=scPageDims(scSetGet());st.textContent="@page{size:"+d[0]+"mm "+d[1]+"mm;margin:0}"}
     else st.textContent="@page{size:A4 "+(land?"landscape":"portrait")+";margin:0}"}});
-window.addEventListener("afterprint",()=>{document.body.classList.remove("orprint");const st=document.getElementById("orPg");if(st)st.remove();const sp=document.getElementById("prStamp");if(sp)sp.remove()});
+window.addEventListener("afterprint",()=>{document.body.classList.remove("orprint");const st=document.getElementById("orPg");if(st)st.remove();});
 function orPrint(){
   const st=document.createElement("style");st.id="orPg";st.textContent="@page{size:A4 portrait;margin:0}";document.head.append(st);
   document.body.classList.add("orprint");
