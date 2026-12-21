@@ -2980,7 +2980,7 @@ const MASTER_SECRET='2026';
    بدون أي رمز. لما تكون جاهز توزع الملف على الناس وتريد تفعيل الحماية، قلي بالمحادثة
    وأبدّلها true وأرسل لك نسخة جديدة؛ تلقائياً جهازك الحالي يضل شغال بدون ما يطلب منك شي
    لأنه مفعّل مسبقاً، وبس الأجهزة الجديدة تحتاج رمز تفعيل منك. */
-const PROTECTION_ENABLED=true;
+const PROTECTION_ENABLED=false;
 function simpleHash(str){
   let h=5381;
   for(let i=0;i<str.length;i++){ h=((h<<5)+h+str.charCodeAt(i))|0; }
