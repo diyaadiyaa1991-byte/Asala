@@ -516,6 +516,8 @@ body.orprint #scov .scp{box-shadow:none;margin:0;page-break-after:always;break-a
 .mhl{text-align:left}
 .mhbsm{font-family:"Amiri","Noto Naskh Arabic",serif;font-size:1.36em;text-align:center}
 .mhtitle{text-align:center;font-weight:800;font-size:1.07em;margin-top:4px;white-space:nowrap}
+.mhf.nol{border-bottom:0}
+.mhlb{outline:none}
 .mhf{display:inline-block;min-width:70px;border-bottom:1px dotted #000;padding:0 4px;outline:none;text-align:center}
 .mhf.wd{min-width:90px}
 .mhf.sm{min-width:40px}
@@ -698,7 +700,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 64</span>
+    <span class="ver" id="ver">الإصدار 65</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6796,6 +6798,7 @@ async function orPdfFile(){
 
 /* ===== محضر تصحيح وتدقيق الدفاتر الامتحانية ===== */
 const MH_F=[["ad","ادارة التربية"],["school","ثانوية الرطبة للبنات"],["day",""],["date",""],["subj",""],["cls",""],["year","2025/2026"],["round","الثاني"],["committee",""],["date2",""],["day2",""],["count",""],["participants",""],["examiners",""],["absent",""],["remaining",""],["subj2",""],["cls2",""]];
+const MH_LN=[["ad","ادارة"],["school","الثانوية"],["day","اليوم"],["date","التاريخ"],["subj","المادة"],["cls","الصف"],["year","السنة"],["round","الدور"],["committee","اللجنة"],["date2","تاريخ الاجتماع"],["day2","يوم الاجتماع"],["count","العدد"],["subj2","المادة (فقرة)"],["cls2","الصف (فقرة)"],["participants","المشاركين"],["examiners","الممتحنين"],["absent","الغياب"],["remaining","المتبقي"]];
 const MH_FT=[["members","أعضاء اللجنة كل من"],["partCount","عدد المشاركون"],["pass","ناجحون"],["fail","راسبون"],["rate","نسبة النجاح"],["chair","رئيس اللجنة الامتحانية"]];
 function mhData(){
   let d=null;try{d=JSON.parse(localStorage.getItem((typeof KEY!=="undefined"?KEY:"asala")+"-mh")||"null")}catch(e){}
@@ -6807,7 +6810,8 @@ function mhSave(d){try{localStorage.setItem((typeof KEY!=="undefined"?KEY:"asala
 function mhVal(d,k,def){return d.f[k]!=null?d.f[k]:(def||"")}
 function mhFt(d,k){return d.ft[k]!=null?d.ft[k]:""}
 function mhPageHtml(d){
-  const F=(k,cls)=>{const v=d.f[k]!=null?d.f[k]:(k==="subj2"?d.f.subj:k==="cls2"?d.f.cls:"");return '<span class="mhf '+(cls||"")+'" contenteditable data-mf="'+k+'">'+esc(v||"")+'</span>'};
+  const F=(k,cls)=>{const v=d.f[k]!=null?d.f[k]:(k==="subj2"?d.f.subj:k==="cls2"?d.f.cls:"");const ln=(d.ln&&d.ln[k]!=null)?d.ln[k]:(k!=="ad");return '<span class="mhf '+(cls||"")+(ln?"":" nol")+'" contenteditable data-mf="'+k+'">'+esc(v||"")+'</span>'};
+  const L=(k,def)=>'<span class="mhlb" contenteditable="true" data-lb="'+k+'">'+esc((d.lbl&&d.lbl[k]!=null)?d.lbl[k]:def)+'</span>';
   const FT=(k,cls)=>'<span class="mhf '+(cls||"")+'" contenteditable data-ft="'+k+'">'+esc(mhFt(d,k))+'</span>';
   const n=Math.max(8,d.rows.length);
   let rows="";
@@ -6818,13 +6822,13 @@ function mhPageHtml(d){
   }
   const logo=(d.logo&&d.logoOn!==false)?'<img class="mhlogo" src="'+d.logo+'" alt="">':'';
   return '<section class="mhp'+(d.orient==="l"?' land':'')+(d.bold?' bold':'')+'" data-mh="1" style="--fs:'+((d.fs||100)/100)+'">'+
-    '<div class="mhg"><div>ادارة '+F("ad")+'</div><div class="mhbsm">'+logo+'بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيمِ</div><div></div></div>'+
-    '<div class="mhg"><div>'+F("school","wd")+'</div><div></div><div class="mhl">اليوم/ '+F("day","sm")+' &nbsp; التاريخ / '+F("date","wd")+'</div></div>'+
-    '<div class="mhg"><div></div><div class="mhtitle">محضر تصحيح وتدقيق الدفاتر الامتحانية</div><div class="mhl">المادة/ '+F("subj","wd")+'</div></div>'+
-    '<div class="mhg"><div></div><div class="mhc">الخاص بامتحانات نهاية السنة للعام الدراسي '+F("year","sm")+' الدور '+F("round","sm")+'</div><div class="mhl">الصف/ '+F("cls","wd")+'</div></div>'+
-    '<div class="mhrow">اجتمعت لجنة '+F("committee","wd")+' بتاريخ '+F("date2","wd")+' مصادف يوم '+F("day2","wd")+'</div>'+
-    '<div class="mhrow">لغرض تصحيح وتدقيق دفاتر المادة '+F("subj2")+' صف '+F("cls2")+' البالغ عددها '+F("count")+'</div>'+
-    '<div class="mhrow">عدد المشاركين '+F("participants")+' عدد الممتحنين '+F("examiners")+' غياب '+F("absent")+' سافي من الدفاتر '+F("remaining")+'</div>'+
+    '<div class="mhg"><div>'+L("ad_l","ادارة")+' '+F("ad")+'</div><div class="mhbsm">'+logo+L("bism","بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيمِ")+'</div><div></div></div>'+
+    '<div class="mhg"><div>'+F("school","wd")+'</div><div></div><div class="mhl">'+L("day_l","اليوم/")+' '+F("day","sm")+' &nbsp; '+L("date_l","التاريخ /")+' '+F("date","wd")+'</div></div>'+
+    '<div class="mhg"><div></div><div class="mhtitle">'+L("title","محضر تصحيح وتدقيق الدفاتر الامتحانية")+'</div><div class="mhl">'+L("subj_l","المادة/")+' '+F("subj","wd")+'</div></div>'+
+    '<div class="mhg"><div></div><div class="mhc">'+L("y_l","الخاص بامتحانات نهاية السنة للعام الدراسي")+' '+F("year","sm")+' '+L("r_l","الدور")+' '+F("round","sm")+'</div><div class="mhl">'+L("cls_l","الصف/")+' '+F("cls","wd")+'</div></div>'+
+    '<div class="mhrow">'+L("c_l","اجتمعت لجنة")+' '+F("committee","wd")+' '+L("d_l","بتاريخ")+' '+F("date2","wd")+' '+L("dy_l","مصادف يوم")+' '+F("day2","wd")+'</div>'+
+    '<div class="mhrow">'+L("p1","لغرض تصحيح وتدقيق دفاتر المادة")+' '+F("subj2")+' '+L("p2","صف")+' '+F("cls2")+' '+L("p3","البالغ عددها")+' '+F("count")+'</div>'+
+    '<div class="mhrow">'+L("p4","عدد المشاركين")+' '+F("participants")+' '+L("p5","عدد الممتحنين")+' '+F("examiners")+' '+L("p6","غياب")+' '+F("absent")+' '+L("p7","سافي من الدفاتر")+' '+F("remaining")+'</div>'+
     '<table class="mht" style="--mh:'+(d.rh||30)+'px"><colgroup><col style="width:5%"><col style="width:27%"><col style="width:20%"><col style="width:20%"><col style="width:13%"><col style="width:15%"></colgroup>'+
     '<thead><tr><th>ت</th><th>اسم المدرس او المدرسة</th><th>السؤال الذي قام بتصحيحه</th><th>السؤال الذي قام بتدقيقه</th><th>توقيع</th><th>الملاحظات</th></tr></thead>'+
     '<tbody>'+rows+'</tbody>'+
@@ -6857,6 +6861,7 @@ function openMin(){
       '<label>الشعار <input type="file" id="mhLogoF" accept="image/*"></label>'+
       (d.logo?'<label><input type="checkbox" id="mhLogoOn"'+(d.logoOn!==false?' checked':'')+'> عرض الشعار</label><button type="button" class="orb" id="mhLogoDel">حذف الشعار</button>':'')+
     '</div>'+
+    '<div class="mhctl"><b>الخطوط تحت الحقول:</b>'+MH_LN.map(([k,t])=>'<label><input type="checkbox" id="mhln-'+k+'"'+(((d.ln&&d.ln[k]!=null)?d.ln[k]:(k!=="ad"))?' checked':'')+'> '+t+'</label>').join('')+'</div>'+
     '<div class="orpages" id="mhPages">'+mhPageHtml(d)+'</div>';
   const setD=(fn)=>{const dd=mhData();fn(dd);mhSave(dd);openMin()};
   ov.querySelector("#mhOri").onchange=e=>setD(x=>x.orient=e.target.value);
@@ -6870,6 +6875,7 @@ function openMin(){
       c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
       setD(x=>{x.logo=c.toDataURL("image/png");x.logoOn=true});toast("تم إضافة الشعار");
     };im.onerror=()=>toast("ما گدرت أقرأ هذه الصورة");im.src=rd.result};rd.readAsDataURL(f)};
+  MH_LN.forEach(([k])=>{const cb=ov.querySelector("#mhln-"+k);if(cb)cb.onchange=()=>setD(x=>{x.ln=x.ln&&typeof x.ln==='object'?x.ln:{};x.ln[k]=cb.checked})});
   const pages=ov.querySelector("#mhPages");
   ov.querySelector("#mhClose").onclick=()=>{ov.hidden=true};
   ov.querySelector("#mhPrint").onclick=()=>window.print();
@@ -6881,6 +6887,7 @@ function openMin(){
       if(t.dataset.mf==="subj")ov.querySelectorAll('[data-mf="subj2"]').forEach(x=>x.textContent=t.textContent.trim());
       if(t.dataset.mf==="cls")ov.querySelectorAll('[data-mf="cls2"]').forEach(x=>x.textContent=t.textContent.trim());
     }else if(t.dataset&&t.dataset.ft!=null){dd.ft[t.dataset.ft]=t.textContent.trim()}
+    else if(t.dataset&&t.dataset.lb!=null){dd.lbl=dd.lbl&&typeof dd.lbl==='object'?dd.lbl:{};dd.lbl[t.dataset.lb]=t.textContent.trim()}
     else if(t.dataset&&t.dataset.r!=null){const i=+t.dataset.r;dd.rows[i]=dd.rows[i]||{};dd.rows[i][t.dataset.c]=t.textContent.trim()}
     else return;
     mhSave(dd);
