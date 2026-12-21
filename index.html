@@ -461,6 +461,12 @@ tr:focus-within>td:first-child>.sc-rzh{display:block}
 .sc-bandrow .sc-band{margin:0}
 .sc-meta{font-size:.9em;line-height:1.8;text-align:right;min-width:130px;white-space:nowrap}
 .sc-bsp{min-width:130px}
+#scov[data-frame="thick"] .sc-tb{border:3px solid #000}
+#scov[data-frame="double"] .sc-tb{border:4px double #000}
+#scov[data-frame="none"] .sc-tb{border:0}
+.sc-pf::before{content:"";position:absolute;left:4mm;top:4mm;right:4mm;bottom:4mm;border:1.5px solid #000;pointer-events:none}
+.sc-fl{color:#fff;font-size:12px;display:inline-flex;align-items:center;gap:4px}
+.sc-fl input{width:58px;font:inherit;border:0;border-radius:6px;padding:3px;text-align:center}
 .sc-pg{font-size:11px;text-align:center;margin-top:8px;color:#444}
 .sc-u2{font-size:.9em}
 .sc-pages[data-bold="1"] .scp{font-weight:700;-webkit-text-stroke:.3px #000}
@@ -691,7 +697,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 61</span>
+    <span class="ver" id="ver">الإصدار 62</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7122,13 +7128,14 @@ const SC_MPRE={normal:[10,13,10,13],narrow:[5,6,5,6],wide:[20,20,20,20]};
 function scSetKey(){return (typeof KEY!=="undefined"?KEY:"asala")+"-scset"}
 function scSetGet(){
   let x={};try{x=JSON.parse(localStorage.getItem(scSetKey())||"{}")||{}}catch(e){}
-  return Object.assign({paper:"A4",ori:"p",pre:"normal",m:SC_MPRE.normal.slice()},x);
+  return Object.assign({paper:"A4",ori:"p",pre:"normal",m:SC_MPRE.normal.slice(),frame:"normal",pf:false},x);
 }
 function scSetSave(S){try{localStorage.setItem(scSetKey(),JSON.stringify(S))}catch(e){}}
 function scPageDims(S){const [w,h]=SC_PAPER[S.paper]||SC_PAPER.A4;return S.ori==="l"?[h,w]:[w,h]}
 function scApplyPaper(ov){
   const S=scSetGet(),[pw,ph]=scPageDims(S);
   ov.style.setProperty("--pw",pw+"mm");ov.style.setProperty("--ph",ph+"mm");
+  ov.dataset.frame=S.frame||"normal";ov.classList.toggle("sc-pf",!!S.pf);
   ["--mt","--mr","--mb","--ml"].forEach((v,i)=>ov.style.setProperty(v,(S.m[i]||0)+"mm"));
 }
 function scSetHtml(){
@@ -7138,6 +7145,8 @@ function scSetHtml(){
     '<label>الورقة <select id="scPaper">'+o("A4","A4",S.paper)+o("A5","A5",S.paper)+'</select></label>'+
     '<label>الاتجاه <select id="scOri">'+o("p","طولي",S.ori)+o("l","عرضي",S.ori)+'</select></label>'+
     '<label>الهوامش <select id="scPre">'+o("normal","عادي",S.pre)+o("narrow","ضيق",S.pre)+o("wide","واسع",S.pre)+o("custom","مخصص",S.pre)+'</select></label>'+
+    '<label>الإطار <select id="scFrame">'+o("normal","عادي",S.frame)+o("thick","رسمي (سميك)",S.frame)+o("double","مزدوج",S.frame)+o("none","بدون",S.frame)+'</select></label>'+
+    '<label><input type="checkbox" id="scPf"'+(S.pf?' checked':'')+'> إطار حول الصفحة</label>'+
     '<span class="sc-mg">أعلى <input id="scM0" type="text" inputmode="decimal" value="'+S.m[0]+'"> يمين <input id="scM1" type="text" inputmode="decimal" value="'+S.m[1]+'"> أسفل <input id="scM2" type="text" inputmode="decimal" value="'+S.m[2]+'"> يسار <input id="scM3" type="text" inputmode="decimal" value="'+S.m[3]+'"> ملم</span></div>';
 }
 function scGetSetSafe(){return scSetGet()}
@@ -7150,6 +7159,7 @@ function scSetChange(e){
   let pre=isM?"custom":pick("scPre").value;
   S.pre=pre;
   S.m=pre==="custom"?[0,1,2,3].map(i=>scNum(ov,"scM"+i,0,0)):SC_MPRE[pre].slice();
+  S.frame=pick("scFrame").value;S.pf=pick("scPf").checked;
   scSetSave(S);scRender();
 }
 function scApplySize(dim,v,all){
@@ -7186,7 +7196,7 @@ function scFloatPos(){
     '<button type="button" data-fa="col+">➡ عمود بجنبه</button><button type="button" data-fa="col-">− العمود</button>'+
     '<button type="button" data-fa="colL">⬅ حرّك العمود لليسار</button><button type="button" data-fa="colR">➡ حرّك العمود لليمين</button>'+
     (row?'<button type="button" data-fa="al-c">خلية: وسط</button><button type="button" data-fa="al-r">خلية: يمين</button><button type="button" data-fa="al-l">خلية: يسار</button>':'')+
-    '<button type="button" data-fa="szc">↔ عرض هذا العمود فقط</button>'+(row?'<button type="button" data-fa="szr">↕ ارتفاع هذا الصف فقط</button>':'')+
+    '<label class="sc-fl">عرض <input id="scFW" type="text" inputmode="decimal" value="'+SC_LAST.w+'"></label><button type="button" data-fa="szc">تطبيق على هذا العمود</button>'+(row?'<label class="sc-fl">ارتفاع <input id="scFH" type="text" inputmode="decimal" value="'+SC_LAST.h+'"></label><button type="button" data-fa="szr">تطبيق على هذا الصف</button>':'')+
     '<button type="button" data-fa="cal-c">عمود: وسط</button><button type="button" data-fa="cal-r">عمود: يمين</button><button type="button" data-fa="cal-l">عمود: يسار</button>'+
     (row?'<button type="button" data-fa="spc">✂ قسّم الخلية</button>':'')+'<button type="button" data-fa="spcol">✂ قسّم العمود</button>'+
     '<button type="button" data-fa="undo">↶ رجوع</button>';
@@ -7234,12 +7244,12 @@ function scAct(a){
     const cid=L.cols[colIdx()];
     if(cid){L.al=L.al&&typeof L.al==="object"?L.al:{};L.al[cid]=a.slice(4)}
   }else if(a==="szc"){
-    const idx=colIdx(),v=scNum(document.getElementById("scov"),"scUW",SC_LAST.w,20);
+    const idx=colIdx(),v=scNum(document,"scFW",SC_LAST.w,20);
     SC_LAST.w=v;
     L.w=L.cols.map((c,i)=>(L.w&&L.w[i])||(T.w&&T.w[i])||120);
     if(idx>=0)L.w[idx]=v;
   }else if(a==="szr"){
-    if(SC_FOC.r!=null){const v=scNum(document.getElementById("scov"),"scUH",SC_LAST.h,10);SC_LAST.h=v;dd.rh=dd.rh&&typeof dd.rh==="object"?dd.rh:{};dd.rh[key]=dd.rh[key]||{};dd.rh[key][SC_FOC.r]=v}
+    if(SC_FOC.r!=null){const v=scNum(document,"scFH",SC_LAST.h,10);SC_LAST.h=v;dd.rh=dd.rh&&typeof dd.rh==="object"?dd.rh:{};dd.rh[key]=dd.rh[key]||{};dd.rh[key][SC_FOC.r]=v}
   }else if(a==="spc"){
     if(SC_FOC.r!=null&&SC_FOC.cid){while(rows.length<=SC_FOC.r)rows.push({});const rr=rows[SC_FOC.r],k2="_s"+SC_FOC.cid,cur=rr[k2]!=null?rr[k2]==="1":!!(L.sp&&L.sp[SC_FOC.cid]);rr[k2]=cur?"0":"1"}
   }else if(a==="spcol"){
@@ -7279,7 +7289,7 @@ function scRender(){
   }
   ov.innerHTML=bar+ctl+body;
   scApplyPaper(ov);
-  ov.querySelectorAll('#scPaper,#scOri,#scPre,#scM0,#scM1,#scM2,#scM3').forEach(el=>el.onchange=scSetChange);
+  ov.querySelectorAll('#scPaper,#scOri,#scPre,#scM0,#scM1,#scM2,#scM3,#scFrame,#scPf').forEach(el=>el.onchange=scSetChange);
   const $s=(id)=>ov.querySelector("#"+id);
   $s("scClose").onclick=()=>{ov.hidden=true;scHideFloat()};
   if($s("scUndo"))$s("scUndo").onclick=scUndo;
