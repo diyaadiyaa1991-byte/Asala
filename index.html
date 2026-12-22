@@ -700,7 +700,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 68</span>
+    <span class="ver" id="ver">الإصدار 69</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6623,17 +6623,31 @@ function colNum(c){let n=0;for(const ch of c)n=n*26+(ch.charCodeAt(0)-64);return
 function arKey(t){return String(t).replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/[\u064B-\u0652]/g,"").replace(/\s+/g," ").trim()}
 const ARC=(()=>{try{return new Intl.Collator("ar")}catch(e){return null}})();
 function arSort(a){const k=x=>arKey(x);return a.slice().sort((x,y)=>ARC?ARC.compare(k(x),k(y)):k(x)<k(y)?-1:k(x)>k(y)?1:0)}
-/* roster: class names in row 1, section letters in row 2, names below each letter */
+/* roster: class names in row 1 (merged over their sections), section letter in row 2 (or none), names below */
 function rosterFromCells(cells){
   const LET=["ا","أ","إ","آ","ب","ج","د","ه","و","ح"];
+  const isNum=t=>/^[\d\s.٠-٩]+$/.test(t);
   const r1=cells.filter(c=>c.row===1).map(c=>({x:colNum(c.col),t:c.text})).sort((a,b)=>a.x-b.x);
-  const r2=cells.filter(c=>c.row===2&&LET.includes(c.text)).map(c=>({x:colNum(c.col),t:c.text}));
-  const byCol={};cells.forEach(c=>{if(c.row>2&&!/^[\d\s.]+$/.test(c.text)){(byCol[colNum(c.col)]=byCol[colNum(c.col)]||[]).push(c)}});
-  return r2.map(L=>{
-    let cls="";r1.forEach(h=>{if(h.x<=L.x)cls=h.t});
-    const names=[...new Set((byCol[L.x]||[]).sort((a,b)=>a.row-b.row).map(c=>c.text))];
-    return {cls:cls,sec:L.t,names:arSort(names)};
-  }).filter(x=>x.names.length);
+  const clsKeys=new Set(r1.map(h=>arKey(h.t)));
+  const byCol={};
+  cells.forEach(c=>{if(c.row>=2){const k=colNum(c.col);(byCol[k]=byCol[k]||[]).push(c)}});
+  const out=[];
+  Object.keys(byCol).map(Number).sort((a,b)=>a-b).forEach(x=>{
+    const list=byCol[x].slice().sort((a,b)=>a.row-b.row);
+    let sec="";
+    if(list[0]&&list[0].row===2&&LET.includes(list[0].text)){sec=list[0].text}
+    let cls="";r1.forEach(h=>{if(h.x<=x)cls=h.t});
+    if(!cls)return;
+    const names=[...new Set(list.filter(c=>!LET.includes(c.text)&&!clsKeys.has(arKey(c.text))&&!isNum(c.text)).map(c=>c.text))];
+    if(!names.length)return;
+    out.push({cls:cls,sec:sec,names:arSort(names)});
+  });
+  return out;
+}
+async function xlsxSheetNames(file){
+  const zip=await JSZip.loadAsync(file);if(!zip.file("xl/workbook.xml"))return [];
+  const d=new DOMParser().parseFromString(await zip.file("xl/workbook.xml").async("string"),"application/xml");
+  return [...d.querySelectorAll("sheet")].map(x=>(x.getAttribute("name")||"").trim());
 }
 async function xlsxCells(file,want){
   const zip=await JSZip.loadAsync(file);
@@ -6676,7 +6690,7 @@ function openOral(){
       '<div class="orrow orimp"><b>⚡ الطريقة السهلة: استيراد كل الشعب من ملف الأسماء</b>'+
         '<input type="file" id="orRosFile" accept="*/*">'+
         '<label>الصف <select id="orRosCls"><option value="">كل الصفوف</option></select></label>'+
-        '<button type="button" class="orb" id="orRosImp">استيراد الشعب وترتيبها أبجدياً</button>'+
+        '<button type="button" class="orb" id="orRosImp">استيراد شعب الصف المختار</button>'+
         '<span id="orRosMsg"></span></div>'+
       '<div class="orrow orimp"><b>📋 الطريقة الأسهل على الموبايل: انسخ الأسماء من الإكسل والصقها</b>'+
         '<textarea id="orPaste" placeholder="الصق هنا الأسماء، اسم بكل سطر"></textarea>'+
@@ -6684,14 +6698,7 @@ function openOral(){
         '<button type="button" class="orb" id="orPasteBtn">لصق الأسماء للشعبة (مرتبة أبجدياً)</button>'+
         '<span id="orPasteMsg"></span></div>'+
       '<div class="orrow"><button type="button" class="orb" id="orSort">🔤 ترتيب كل الأسماء أبجدياً</button></div>'+
-      '<div class="orrow orimp"><b>📥 استيراد الأسماء من إكسل:</b>'+
-        '<select id="orSecSel">'+O.secs.map((s,i)=>'<option value="'+i+'">'+esc((s.cls?s.cls+" ":"")+"شعبة "+s.sec)+'</option>').join("")+'</select>'+
-        '<input type="file" id="orFile" accept="*/*">'+
-        '<label>العمود <select id="orCol"></select></label>'+
-        '<label>من صف <input id="orFrom" type="number" min="1" value="1" style="width:64px"></label>'+
-        '<label>إلى صف <input id="orTo" type="number" min="1" placeholder="الكل" style="width:64px"></label>'+
-        '<button type="button" class="orb" id="orImp">استيراد للشعبة</button>'+
-        '<span id="orMsg"></span></div></div>'+
+      '</div>'+
     '<div class="orpages" id="orPages"></div>';
   orRender();
   const q=id=>document.getElementById(id);
@@ -6719,30 +6726,29 @@ function openOral(){
       save();return}
     const td=ev.target.closest&&ev.target.closest("td.nm");if(td){const sec=td.closest(".orp");const s=O.secs[+sec.dataset.si];s.st[+td.dataset.o]=td.textContent.trim();save()}
     const f=ev.target.dataset&&ev.target.dataset.f;if(f&&ev.target.closest(".orp")){O[f]=ev.target.textContent.trim();save()}});
-  q("orFile").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
-    try{const cells=await xlsxCells(f);window.__orCells=cells;
-      const cnt={};cells.forEach(c=>cnt[c.col]=(cnt[c.col]||0)+1);
-      const cols=Object.keys(cnt).sort((a,b)=>a.length-b.length||a.localeCompare(b));
-      q("orCol").innerHTML=cols.map(c=>'<option value="'+c+'">'+c+' ('+cnt[c]+' قيمة)</option>').join("");
-      q("orMsg").textContent="✓ اتقرى الملف، اختر العمود ثم اضغط استيراد";
-    }catch(e){q("orMsg").textContent="ما گدرت أقرأ هذا الملف. احفظه بصيغة xlsx وجرب ثانية."}};
-  let ROS=null;
-  q("orRosFile").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
-    try{const cells=await xlsxCells(f,"الاسماء");ROS=rosterFromCells(cells);if(!ROS.length){q("orRosMsg").textContent="ما لقيت أسماء بالملف. تأكد إن ورقة (الاسماء) فيها الصفوف والحروف أ ب ج بالصف الثاني.";return}
-      q("orRosCls").innerHTML='<option value="">كل الصفوف</option>'+[...new Set(ROS.map(r=>r.cls))].map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("");
-      q("orRosMsg").textContent="✓ لقيت "+arNum(ROS.length)+" شعبة. اضغط الزر للاستيراد";
-    }catch(e){q("orRosMsg").textContent="ما گدرت أقرأ هذا الملف ("+(e&&e.message?e.message:"خطأ")+"). جرب تحفظه بصيغة xlsx أو استخدم اللصق تحت."}};
-  q("orRosImp").onclick=()=>{
+  let ROS=window.__ROS||null;
+  const fillCls=()=>{q("orRosCls").innerHTML='<option value="">كل الصفوف</option>'+[...new Set(ROS.map(r=>r.cls))].map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join("")};
+  if(ROS&&ROS.length)fillCls();
+  const rosRead=async f=>{let r=[];try{r=rosterFromCells(await xlsxCells(f,"الاسماء"))}catch(e){}
+    if(!r.length){for(const nm of await xlsxSheetNames(f)){try{r=rosterFromCells(await xlsxCells(f,nm));if(r.length)break}catch(e){}}}
+    return r};
+  const rosImport=()=>{
     if(!ROS||!ROS.length){q("orRosMsg").textContent="اختر ملف الأسماء أولاً";return}
     const c=q("orRosCls").value;
     const list=ROS.filter(r=>!c||r.cls===c);
-    O.secs=list.map(r=>({cls:r.cls,sec:r.sec,n:r.names.length,st:r.names.slice(0,80)}));
+    O.secs=list.map(r=>({cls:r.cls,sec:r.sec,n:r.names.length,st:r.names}));
     save();orRender();
-    q("orSetBox").hidden=true;
-    q("orRosMsg").textContent="✓ تم استيراد "+arNum(O.secs.length)+" شعبة بالأسماء مرتبة أبجدياً";
-    toast("تم الاستيراد. تقدر تشوف الأوراق الحين");
-    const pg=document.getElementById("orPages");if(pg)pg.scrollIntoView({behavior:"smooth",block:"start"});
+    q("orRosMsg").textContent="✓ انستوردت "+arNum(O.secs.length)+" شعبة"+(c?" للصف "+c:" لكل الصفوف");
   };
+  q("orRosFile").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
+    q("orRosMsg").textContent="جاري قراءة الملف...";
+    try{ROS=await rosRead(f);window.__ROS=ROS;
+      if(!ROS.length){q("orRosMsg").textContent="ما لقيت أسماء بالملف. تأكد إن أسماء الصفوف بالسطر الأول.";return}
+      fillCls();q("orRosMsg").textContent="✓ لقيت "+arNum(ROS.length)+" شعبة. اختر الصف من القائمة";
+    }catch(e){q("orRosMsg").textContent="ما گدرت أقرأ هذا الملف. جرب تحفظه بصيغة xlsx أو استخدم اللصق تحت."}};
+  q("orRosCls").onchange=()=>{if(!ROS||!ROS.length)return;rosImport();q("orSetBox").hidden=true;
+    toast("تم استيراد شعب الصف المختار");const pg=document.getElementById("orPages");if(pg)pg.scrollIntoView({behavior:"smooth",block:"start"})};
+  q("orRosImp").onclick=rosImport;
   q("orPasteBtn").onclick=()=>{
     const sc=O.secs[+q("orPasteSec").value];if(!sc){q("orPasteMsg").textContent="أضف شعبة بالإعدادات أولاً";return}
     const names=[...new Set(q("orPaste").value.split(/\n+/).map(x=>x.replace(/^\s*[\d٠-٩]+[\s.\-)]+/,"").trim()).filter(x=>x&&!/^[\d\s.]+$/.test(x)))];
@@ -6754,14 +6760,6 @@ function openOral(){
     const pg=document.getElementById("orPages");if(pg)pg.scrollIntoView({behavior:"smooth",block:"start"});
   };
   q("orSort").onclick=()=>{O.secs.forEach(s=>{s.st=arSort(s.st||[])});save();orRender();toast("تم الترتيب الأبجدي")};
-  q("orImp").onclick=()=>{
-    const cells=window.__orCells||[];if(!cells.length){q("orMsg").textContent="اختر ملف إكسل أولاً";return}
-    const s=O.secs[+q("orSecSel").value];if(!s){q("orMsg").textContent="أضف شعبة بالإعدادات أولاً";return}
-    const col=q("orCol").value,from=+q("orFrom").value||1,to=+q("orTo").value||1e9;
-    const names=cells.filter(c=>c.col===col&&c.row>=from&&c.row<=to).sort((a,b)=>a.row-b.row).map(c=>c.text);
-    s.st=arSort(names).slice(0,s.n);save();orRender();
-    q("orMsg").textContent="✓ انستوردت "+arNum(s.st.length)+" أسماء للشعبة "+s.sec+" (عدد الطلاب بالشعبة "+arNum(s.n)+")";
-  };
   q("orPrint").onclick=()=>orPrint(false);
   q("orPdf").onclick=()=>orPdfFile();
 }
