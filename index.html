@@ -700,7 +700,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 69</span>
+    <span class="ver" id="ver">الإصدار 70</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6682,7 +6682,7 @@ function openOral(){
     '<div class="orset noprint" id="orSetBox">'+
       '<div class="orrow">'+mk(["الإدارة","ad"])+mk(["اسم المدرسة","school"])+mk(["عنوان السجل","title"])+'</div>'+
       '<div class="orrow">'+mk(["السنة / الفصل","year"])+mk(["الصف","cls"])+mk(["المادة","subj"])+'</div>'+
-      '<div class="orrow"><label>قالب المادة: <select id="orPreset"><option value="">— اختر —</option><option value="isl">التربية الإسلامية (10)</option><option value="ara">اللغة العربية (20)</option><option value="eng">اللغة الإنكليزية (30)</option></select></label></div>'+
+      '<div class="orrow"><label>قالب المادة: <select id="orPreset"><option value="">— اختر —</option><option value="isl">التربية الإسلامية (10)</option><option value="ara">اللغة العربية (20)</option><option value="eng">اللغة الإنكليزية (30)</option><option value="fan">الفنية (عملي 70 + نظري 30)</option></select></label></div>'+
       '<div class="orrow"><span>معايير الدرجات:</span>'+mkM+'</div>'+
       '<div class="orrow"><textarea id="orSecTxt" placeholder="مثال:&#10;الأول شعبة أ عدد الطلاب ٤٠&#10;الأول شعبة ب عدد الطلاب ٣٨">'+O.secs.map(s=>(s.cls?s.cls+" ":"")+"شعبة "+s.sec+" عدد الطلاب "+s.n).join("\n")+'</textarea></div>'+
       '<div class="orrow"><label>حجم خط الأسماء <input id="orNfs" type="number" min="8" max="16" value="'+(O.nfs||11)+'" style="width:60px"></label> <label>ارتفاع الخلية (px) <input id="orRh" type="number" min="14" max="36" value="'+(O.rh||20)+'" style="width:60px"></label> <label>عرض عمود الأسماء % <input id="orNw" type="number" min="20" max="50" value="'+(O.nw||34)+'" style="width:60px"></label></div>'+
@@ -6711,7 +6711,8 @@ function openOral(){
   ov.querySelectorAll(".mx").forEach(e=>e.oninput=()=>{O.marks[+e.dataset.i][1]=+e.value||0;save();orRender()});
   const ORP={isl:["التربية الإسلامية","اسم الطالبة",[["الحفظ",3],["التلاوة",3],["المعاني",2],["التفسير",2]]],
     ara:["اللغة العربية","اسم الطالبة",[["القراءة",10],["القواعد",5],["المعاني",5]]],
-    eng:["اللغة الإنكليزية","Student's name",[["Reading",10],["Speaking",10],["Listening",10]]]};
+    eng:["اللغة الإنكليزية","Student's name",[["Reading",10],["Speaking",10],["Listening",10]]],
+    fan:["الفنية","اسم الطالبة",[["العملي",70],["النظري",30]]]};
   [["orNfs","nfs",11],["orRh","rh",20],["orNw","nw",34]].forEach(x=>{const e=q(x[0]);if(e)e.oninput=()=>{O[x[1]]=+e.value||x[2];save();orRender()}});
   q("orPreset").onchange=()=>{const P=ORP[q("orPreset").value];if(!P)return;
     O.subj=P[0];O.nameLbl=P[1];O.marks=P[2].map(m=>[m[0],m[1]]);O.secs.forEach(x=>{delete x.gr});save();openOral();toast("تم تطبيق قالب "+P[0])};
