@@ -359,6 +359,12 @@ body.hl-printing .hl-topbar,body.hl-printing .topbar{display:none}
 body.hl-printing #hl-outer{padding:0;overflow:visible}
 body.hl-printing .hl-status{display:none}
 body.hl-printing .hl-hall{box-shadow:none}
+#hl-secprint{display:none}
+body.hl-secprint-on #hl-outer #hl-halls{display:none !important}
+body.hl-secprint-on #hl-outer{display:none !important}
+body.hl-secprint-on #hl-secprint{display:block}
+#hl-secprint .hl-hall{margin:0 0 28px;page-break-after:always;break-after:page}
+#hl-secprint .hl-hall:last-child{page-break-after:auto;break-after:auto}
 body.hl-printing .hl-mini{display:none !important}
 body.hl-printing .hl-numinp,body.hl-printing .hl-lbl{display:none !important}
 body.hl-printing .hl-section{border:none;padding:6px 0}
@@ -652,11 +658,14 @@ body.ex-printing .ex-logo-del,body.ex-printing .ex-date-ic{display:none !importa
       <button class="hl-tbtn hl-purple" onclick="toggleDrop('hldrop-menu')">📤 تصدير ▾</button>
       <div class="edrop-menu" id="hldrop-menu">
         <button class="emitem" onclick="hallPrint()">🖨️ طباعة (A4 أفقي، كل قاعة بصفحة)</button>
+        <button class="emitem" onclick="hallPrintSections()">🖨️ طباعة كل القطاعات (كل قطاع بصفحة)</button>
         <button class="emitem" onclick="hallExportImg()">🖼️ تنزيل كصورة (PNG)</button>
-        <button class="emitem" onclick="hallExportPdf()">📄 تنزيل كملف PDF</button>
+        <button class="emitem" onclick="hallExportPdf()">📄 تنزيل كملف PDF (كل قاعة بصفحة)</button>
+        <button class="emitem" onclick="hallExportPdf(true)">📄 تنزيل PDF كل القطاعات (كل قطاع بصفحة)</button>
       </div>
     </div>
   </div>
+  <div id="hl-secprint"></div>
   <div id="hl-outer">
     <div class="hl-status" id="hl-status"></div>
     <div id="hl-halls"></div>
@@ -3847,6 +3856,26 @@ function hallPrint(){
   window.print();
   setTimeout(()=>document.body.classList.remove('hl-printing'),500);
 }
+/* one page per section: every section of every hall (hall title + its section + hall footer) */
+function hallBuildSectionPages(){
+  const host=document.getElementById('hl-secprint'); host.innerHTML='';
+  document.querySelectorAll('#hl-halls .hl-hall').forEach(hallEl=>{
+    const secs=[...hallEl.querySelectorAll(':scope > .hl-section')];
+    secs.forEach((secEl,si)=>{
+      const c=hallEl.cloneNode(true);
+      [...c.querySelectorAll(':scope > .hl-section')].forEach((x,j)=>{ if(j!==si) x.remove(); });
+      host.appendChild(c);
+    });
+  });
+  return [...host.children];
+}
+function hallPrintSections(){
+  closeEdrop();
+  hallBuildSectionPages();
+  document.body.classList.add('hl-printing','hl-secprint-on');
+  window.print();
+  setTimeout(()=>{ document.body.classList.remove('hl-printing','hl-secprint-on'); document.getElementById('hl-secprint').innerHTML=''; },500);
+}
 function hallExportImg(){
   closeEdrop();
   if(!examCheckLibs(false)) return;
@@ -3862,18 +3891,19 @@ function hallExportImg(){
     examToast('⚠️ تعذر إنشاء الصورة.');
   });
 }
-function hallExportPdf(){
+function hallExportPdf(bySection){
   closeEdrop();
   if(!examCheckLibs(true)) return;
-  const hallEls=[...document.querySelectorAll('.hl-hall')];
+  if(bySection){ hallBuildSectionPages(); document.body.classList.add('hl-printing','hl-secprint-on'); }
+  const hallEls=bySection?[...document.getElementById('hl-secprint').children]:[...document.querySelectorAll('.hl-hall')];
   if(!hallEls.length) return;
-  document.body.classList.add('hl-printing');
+  if(!bySection) document.body.classList.add('hl-printing');
   const {jsPDF}=window.jspdf;
   const pdf=new jsPDF({unit:'mm',format:[297,210]}); // A4 landscape — same as the A4 print option
   let chain=Promise.resolve();
   hallEls.forEach((el,i)=>{
     chain=chain.then(()=>html2canvas(el,{scale:2,backgroundColor:'#ffffff'})).then(canvas=>{
-      if(i>0) pdf.addPage([297,210],'landscape'); // every hall goes into the SAME PDF file, one page per hall
+      if(i>0) pdf.addPage([297,210],'landscape'); // every hall (or section) goes into the SAME PDF file, one page each
       const pageW=pdf.internal.pageSize.getWidth();
       const pageH=pdf.internal.pageSize.getHeight();
       const margin=8;
@@ -3886,10 +3916,12 @@ function hallExportPdf(){
     });
   });
   chain.then(()=>{
-    document.body.classList.remove('hl-printing');
-    pdf.save('قاعات_الامتحانات.pdf');
+    document.body.classList.remove('hl-printing','hl-secprint-on');
+    if(bySection) document.getElementById('hl-secprint').innerHTML='';
+    pdf.save(bySection?'قاعات_القطاعات.pdf':'قاعات_الامتحانات.pdf');
   }).catch(()=>{
-    document.body.classList.remove('hl-printing');
+    document.body.classList.remove('hl-printing','hl-secprint-on');
+    if(bySection) document.getElementById('hl-secprint').innerHTML='';
     examToast('⚠️ تعذر إنشاء ملف PDF.');
   });
 }
