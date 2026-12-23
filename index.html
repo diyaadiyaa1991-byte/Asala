@@ -700,7 +700,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 70</span>
+    <span class="ver" id="ver">الإصدار 71</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7354,7 +7354,7 @@ $("bTT").onclick=()=>{
   if(!ov){
     ov=document.createElement("div");ov.id="ttov";
     ov.style.cssText="position:fixed;inset:0;z-index:9000;background:#fff;display:flex;flex-direction:column";
-    ov.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#1d6b8e;color:#fff;font-weight:700"><span>📅 جدول المدرسة</span><button id="ttX" style="font:inherit;border:0;border-radius:8px;padding:6px 12px;background:#fff;color:#1d6b8e;font-weight:700">✕ إغلاق</button></div><iframe src="school-timetable.html" title="جدول المدرسة" style="flex:1;width:100%;border:0"></iframe>';
+    ov.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#1d6b8e;color:#fff;font-weight:700"><span>📅 جدول المدرسة</span><button id="ttX" style="font:inherit;border:0;border-radius:8px;padding:6px 12px;background:#fff;color:#1d6b8e;font-weight:700">✕ إغلاق</button></div><iframe src="school-timetable.html?v=71" title="جدول المدرسة" style="flex:1;width:100%;border:0"></iframe>';
     document.body.append(ov);
     ov.querySelector("#ttX").onclick=()=>{ov.hidden=true};
   }
