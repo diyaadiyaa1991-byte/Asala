@@ -362,6 +362,7 @@ body.hl-printing #hl-outer{padding:0;overflow:visible}
 body.hl-printing .hl-status{display:none}
 body.hl-printing .hl-hall{box-shadow:none}
 #hl-secprint{display:none}
+@media print{#screen-halls{display:block !important;position:static !important;height:auto !important;overflow:visible !important}#hl-outer{overflow:visible !important}#hl-secprint .hl-hall{break-inside:avoid;page-break-inside:avoid}}
 body.hl-secprint-on #hl-outer #hl-halls{display:none !important}
 body.hl-secprint-on #hl-outer{display:none !important}
 body.hl-secprint-on #hl-secprint{display:block}
