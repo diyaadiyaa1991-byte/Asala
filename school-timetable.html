@@ -327,6 +327,8 @@ table.ex-extab tbody td .ex-subj{outline:none;min-height:18px;display:block;curs
 .hl-mini.add{color:#237a3c;border-color:#237a3c50}
 .hl-section{border:1.5px dashed #b8935a;border-radius:8px;padding:14px;margin-bottom:16px;background:#fdfbf8}
 .hl-section-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.hl-section-title[contenteditable],.hl-hall-title[contenteditable]{outline:none;border-bottom:1px dashed transparent;cursor:text}
+.hl-section-title[contenteditable]:hover,.hl-hall-title[contenteditable]:hover{border-bottom-color:#b8935a}
 .hl-section-title{font-size:calc(13.5px * var(--hl-fs,1));font-weight:800;color:var(--blue-dk)}
 .hl-numinp{width:56px;padding:4px 6px;border-radius:5px;border:1px solid var(--line-lt);font-family:inherit;
   font-size:12px;text-align:center}
@@ -3695,6 +3697,13 @@ function hallRemoveSection(hi,si){
   halls[hi].sections.splice(si,1); hallRenderAll();
 }
 function hallSetDesks(hi,si,val){ halls[hi].sections[si].desks=Math.max(1,parseInt(val)||1); hallRenderAll(); }
+function hallSetSectionCount(hi,val){
+  const t=hallDigits(val); const n=Math.max(1,Math.min(10,parseInt(t,10)||1));
+  const secs=halls[hi].sections;
+  while(secs.length<n) secs.push({desks:20,cols:3});
+  while(secs.length>n) secs.pop();
+  hallRenderAll();
+}
 function hallSetCols(hi,si,val){ halls[hi].sections[si].cols=Math.max(1,Math.min(8,parseInt(val)||1)); hallRenderAll(); }
 function hallRegenerate(){ hallComputePairs(); hallRenderAll(); examToast('✅ أعيد التوزيع أبجدياً'); }
 
@@ -3714,13 +3723,20 @@ function hallRenderAll(){
     }
     const head=document.createElement('div'); head.className='hl-hall-head';
     const titleEl=document.createElement('div'); titleEl.className='hl-hall-title';
-    titleEl.textContent='قاعة رقم ('+(hi+1)+')';
+    titleEl.textContent=hall.name||('قاعة رقم ('+(hi+1)+')');
+    titleEl.contentEditable='true'; titleEl.title='اضغط لتغيير اسم القاعة';
+    titleEl.onblur=()=>{ const v=titleEl.textContent.trim(); hall.name=v||null; titleEl.textContent=hall.name||('قاعة رقم ('+(hi+1)+')'); hallSaveState(); };
     head.appendChild(titleEl);
     const cntLbl=document.createElement('span'); cntLbl.className='hl-lbl'; cntLbl.textContent='عدد طلاب القاعة:';
     const cntInp=document.createElement('input'); cntInp.type='text'; cntInp.inputMode='numeric'; cntInp.className='hl-numinp';
     cntInp.placeholder='تلقائي'; cntInp.value=hall.count==null?'':hall.count;
     cntInp.onchange=(e)=>hallSetCount(hi,e.target.value);
     head.appendChild(cntLbl); head.appendChild(cntInp);
+    const secCntLbl=document.createElement('span'); secCntLbl.className='hl-lbl'; secCntLbl.textContent='عدد القطاعات:';
+    const secCntInp=document.createElement('input'); secCntInp.type='text'; secCntInp.inputMode='numeric'; secCntInp.className='hl-numinp';
+    secCntInp.value=hall.sections.length;
+    secCntInp.onchange=(e)=>hallSetSectionCount(hi,e.target.value);
+    head.appendChild(secCntLbl); head.appendChild(secCntInp);
     const acts=document.createElement('div'); acts.className='hl-hall-acts';
     const addSecBtn=document.createElement('button'); addSecBtn.className='hl-mini add'; addSecBtn.textContent='+ قطاع';
     addSecBtn.onclick=()=>hallAddSection(hi);
@@ -3736,7 +3752,9 @@ function hallRenderAll(){
       const secDiv=document.createElement('div'); secDiv.className='hl-section';
       const secHead=document.createElement('div'); secHead.className='hl-section-head';
       const secTitle=document.createElement('div'); secTitle.className='hl-section-title';
-      secTitle.textContent='قطاع رقم ('+(si+1)+')';
+      secTitle.textContent=sec.name||('قطاع رقم ('+(si+1)+')');
+      secTitle.contentEditable='true'; secTitle.title='اضغط لتغيير اسم القطاع';
+      secTitle.onblur=()=>{ const v=secTitle.textContent.trim(); sec.name=v||null; secTitle.textContent=sec.name||('قطاع رقم ('+(si+1)+')'); hallSaveState(); };
       secHead.appendChild(secTitle);
       const desksLbl=document.createElement('span'); desksLbl.className='hl-lbl'; desksLbl.textContent='عدد المقاعد:';
       const desksInp=document.createElement('input'); desksInp.type='number'; desksInp.className='hl-numinp';
