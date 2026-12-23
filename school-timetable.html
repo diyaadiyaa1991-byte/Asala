@@ -3599,18 +3599,20 @@ function hallRosterSections(wb){
   });
   return out;
 }
-/* fallback: first row = column headers (grade names), names below each header */
+/* fallback: first row = grade labels (a label applies to the columns right of it until the next label), names below */
 function hallHeaderColumns(wb){
   const ws=wb.Sheets[wb.SheetNames[0]];
-  const rows=XLSX.utils.sheet_to_json(ws,{header:1});
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
   const header=rows[0]||[];
-  let nCols=0;
+  let nCols=0, last='';
   for(let c=0;c<header.length;c++){ if(String(header[c]||'').trim()) nCols=c+1; }
   const out=[];
   for(let c=0;c<nCols;c++){
+    const t=String(header[c]||'').trim(); if(t) last=t;
     const names=[];
     rows.slice(1).forEach(row=>{ const v=String((row||[])[c]||'').trim(); if(v) names.push(v); });
-    out.push({label:String(header[c]||('عمود '+(c+1))).trim()||('عمود '+(c+1)), names:hallSortAr(names)});
+    if(!names.length) continue;
+    out.push({label:last||'بدون صف', names:hallSortAr(names)});
   }
   return out;
 }
@@ -3756,7 +3758,8 @@ function hallRenderAll(){
 
   const statusEl=document.getElementById('hl-status');
   const totalStudents=hallPool.length;
-  const breakdown=hallColumns.map(c=>c.label+': '+c.names.length).join(' + ');
+  const byLbl={}; hallColumns.forEach(c=>{byLbl[c.label]=(byLbl[c.label]||0)+c.names.length;});
+  const breakdown=Object.keys(byLbl).map(l=>l+': '+byLbl[l]).join(' + ');
   let msg='<span>👥 إجمالي الطلاب: <b>'+totalStudents+'</b> ('+(breakdown||'لا يوجد بعد')+')</span>';
   msg+='<span>🪑 إجمالي المقاعد: <b>'+totalDesks+'</b></span>';
   msg+='<span>✅ تم توزيع: <b>'+placedTotal+'</b></span>';
