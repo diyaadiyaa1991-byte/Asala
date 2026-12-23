@@ -339,6 +339,10 @@ table.ex-extab tbody td .ex-subj{outline:none;min-height:18px;display:block;curs
 .hl-hall-school{font-size:calc(12.5px * var(--hl-fs,1));font-weight:700;color:#5a3a18;text-align:center;margin-bottom:8px}
 .hl-section-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;
   padding-top:8px;border-top:1px dashed var(--line-lt);font-size:11.5px;color:#444;flex-wrap:wrap;gap:8px}
+.hl-chips{display:flex;flex-wrap:wrap;gap:5px;margin:-2px 0 10px}
+.hl-chip{border:1px solid #b8935a;border-radius:14px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer;background:#fff;color:#5a3a18;font-family:inherit}
+.hl-chip.on{background:#3a6ea8;border-color:#3a6ea8;color:#fff}
+body.hl-printing .hl-chips{display:none !important}
 .hl-grades{font-size:12px;color:#5a6b8a;font-weight:600;margin-top:4px}
 .hl-section-footer .cnt{font-weight:800;color:var(--blue-dk)}
 .hl-director-inp{padding:4px 8px;border-radius:5px;border:1px solid var(--line-lt);font-family:inherit;
@@ -3627,6 +3631,8 @@ function hallUploadExcel(input){
       if(!cols.length) cols=hallHeaderColumns(wb);
       if(!cols.length) throw new Error('no data');
       hallColumns=cols;
+      const labelsNow=hallGradeLabels();
+      halls.forEach(h=>h.sections.forEach(sec=>{ if(Array.isArray(sec.grades)) sec.grades=sec.grades.filter(g=>labelsNow.includes(g)); }));
       hallComputePairs();
       if(halls.length===0) hallAddHall(); else hallRenderAll();
       examToast('✅ تم تحميل '+hallPool.length+' طالب من '+cols.length+' صف/شعبة، وتم خلطهم بين الصفوف بكل القاعات');
@@ -3641,15 +3647,36 @@ function hallUploadExcel(input){
 function hallAddHall(){ halls.push({count:null,sections:[{desks:20,cols:3}]}); hallRenderAll(); }
 function hallSetCount(hi,val){ const t=hallDigits(val); halls[hi].count=t===''?null:Math.max(0,parseInt(t,10)); hallRenderAll(); }
 function hallCap(h){ return h.sections.reduce((s,sec)=>s+sec.desks*2,0); }
-/* each hall takes its students in order from the pool: its own count (or auto = its seats), never more than its seats */
+/* Assigns students to each section. Sections with chosen grades are filled first (only those grades, in pool order);
+   the other sections then take any students left. A hall's own count (if set) caps its total students. */
 function hallAssign(){
-  let p=0;
-  return halls.map(h=>{
-    const cap=hallCap(h);
-    const want=Math.min(h.count!=null?h.count:cap, cap, hallPool.length-p);
-    const list=hallPool.slice(p,p+want); p+=list.length; return list;
-  });
+  const out=halls.map(h=>h.sections.map(()=>[]));
+  const used=new Set();
+  const hallCount=halls.map(()=>0);
+  const take=(hi,si,pred)=>{
+    const sec=halls[hi].sections[si];
+    const quota=halls[hi].count!=null?halls[hi].count-hallCount[hi]:Infinity;
+    let want=Math.min(sec.desks*2-out[hi][si].length, quota);
+    for(let i=0;i<hallPool.length&&want>0;i++){
+      if(used.has(i)||!pred(hallPool[i])) continue;
+      used.add(i); out[hi][si].push(hallPool[i]); hallCount[hi]++; want--;
+    }
+  };
+  const hasGrades=sec=>Array.isArray(sec.grades)&&sec.grades.length>0;
+  halls.forEach((h,hi)=>h.sections.forEach((sec,si)=>{ if(hasGrades(sec)) take(hi,si,st=>sec.grades.includes(st.grade)); }));
+  halls.forEach((h,hi)=>h.sections.forEach((sec,si)=>{ if(!hasGrades(sec)) take(hi,si,()=>true); }));
+  return out;
 }
+function hallGradeLabels(){ const seen=[]; hallColumns.forEach(c=>{ if(!seen.includes(c.label)) seen.push(c.label); }); return seen; }
+function hallToggleGrade(hi,si,label){
+  const sec=halls[hi].sections[si];
+  sec.grades=Array.isArray(sec.grades)?sec.grades:[];
+  const i=sec.grades.indexOf(label);
+  if(i>=0) sec.grades.splice(i,1); else sec.grades.push(label);
+  hallRenderAll();
+}
+function hallClearGrades(hi,si){ halls[hi].sections[si].grades=[]; hallRenderAll(); }
+
 function hallRemoveHall(hi){
   examModalConfirm('حذف القاعة رقم ('+(hi+1)+')؟',()=>{ halls.splice(hi,1); hallRenderAll(); });
 }
@@ -3664,11 +3691,12 @@ function hallRegenerate(){ hallComputePairs(); hallRenderAll(); examToast('✅ �
 
 function hallRenderAll(){
   const assigned=hallAssign();
+  const labels=hallGradeLabels();
   const hallsContainer=document.getElementById('hl-halls');
   hallsContainer.innerHTML='';
   let placedTotal=0, totalDesks=0;
   halls.forEach((hall,hi)=>{
-    const list=assigned[hi]; let k=0; // k: next student index inside this hall
+    const hallList=[];
     const hallDiv=document.createElement('div'); hallDiv.className='hl-hall';
     if(hallSchoolName.trim()){
       const schoolEl=document.createElement('div'); schoolEl.className='hl-hall-school';
@@ -3694,6 +3722,8 @@ function hallRenderAll(){
     hallDiv.appendChild(head);
 
     hall.sections.forEach((sec,si)=>{
+      const list=assigned[hi][si]; let k=0;
+      hallList.push(...list);
       const secDiv=document.createElement('div'); secDiv.className='hl-section';
       const secHead=document.createElement('div'); secHead.className='hl-section-head';
       const secTitle=document.createElement('div'); secTitle.className='hl-section-title';
@@ -3713,6 +3743,17 @@ function hallRenderAll(){
       secHead.appendChild(colsLbl); secHead.appendChild(colsInp);
       secHead.appendChild(delSecBtn);
       secDiv.appendChild(secHead);
+      const chips=document.createElement('div'); chips.className='hl-chips';
+      const sel=Array.isArray(sec.grades)?sec.grades:[];
+      const allChip=document.createElement('button'); allChip.type='button'; allChip.className='hl-chip'+(sel.length?'':' on'); allChip.textContent='كل الصفوف';
+      allChip.onclick=()=>hallClearGrades(hi,si);
+      chips.appendChild(allChip);
+      labels.forEach(lb=>{
+        const c=document.createElement('button'); c.type='button'; c.className='hl-chip'+(sel.includes(lb)?' on':'');
+        c.textContent=lb; c.onclick=()=>hallToggleGrade(hi,si,lb);
+        chips.appendChild(c);
+      });
+      secDiv.appendChild(chips);
 
       const grid=document.createElement('div'); grid.className='hl-grid';
       grid.style.gridTemplateColumns='repeat('+sec.cols+',1fr)';
@@ -3737,9 +3778,9 @@ function hallRenderAll(){
     // hall footer: count of this hall + its students per grade
     const footer=document.createElement('div'); footer.className='hl-section-footer';
     const byG={}; const order=[];
-    list.forEach(st=>{ if(!(st.grade in byG)){ byG[st.grade]=0; order.push(st.grade); } byG[st.grade]++; });
+    hallList.forEach(st=>{ if(!(st.grade in byG)){ byG[st.grade]=0; order.push(st.grade); } byG[st.grade]++; });
     const countEl=document.createElement('div');
-    countEl.innerHTML='عدد طلاب القاعة: <span class="cnt">'+list.length+'</span>';
+    countEl.innerHTML='عدد طلاب القاعة: <span class="cnt">'+hallList.length+'</span>';
     footer.appendChild(countEl);
     if(order.length){
       const gEl=document.createElement('div'); gEl.className='hl-grades';
@@ -3752,7 +3793,7 @@ function hallRenderAll(){
       footer.appendChild(dirEl);
     }
     hallDiv.appendChild(footer);
-    placedTotal+=list.length;
+    placedTotal+=hallList.length;
     hallsContainer.appendChild(hallDiv);
   });
 
