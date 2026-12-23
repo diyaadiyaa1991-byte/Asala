@@ -659,11 +659,11 @@ body.ex-printing .ex-logo-del,body.ex-printing .ex-date-ic{display:none !importa
     <div class="edrop" id="hldrop">
       <button class="hl-tbtn hl-purple" onclick="toggleDrop('hldrop-menu')">📤 تصدير ▾</button>
       <div class="edrop-menu" id="hldrop-menu">
+        <button class="emitem" onclick="hallPrintSections()">🖨️ طباعة (A4 أفقي، كل قطاع بصفحة)</button>
         <button class="emitem" onclick="hallPrint()">🖨️ طباعة (A4 أفقي، كل قاعة بصفحة)</button>
-        <button class="emitem" onclick="hallPrintSections()">🖨️ طباعة كل القطاعات (كل قطاع بصفحة)</button>
         <button class="emitem" onclick="hallExportImg()">🖼️ تنزيل كصورة (PNG)</button>
-        <button class="emitem" onclick="hallExportPdf()">📄 تنزيل كملف PDF (كل قاعة بصفحة)</button>
-        <button class="emitem" onclick="hallExportPdf(true)">📄 تنزيل PDF كل القطاعات (كل قطاع بصفحة)</button>
+        <button class="emitem" onclick="hallExportPdf(true)">📄 تنزيل PDF (كل قطاع بصفحة)</button>
+        <button class="emitem" onclick="hallExportPdf()">📄 تنزيل PDF (كل قاعة بصفحة)</button>
       </div>
     </div>
   </div>
@@ -3799,28 +3799,28 @@ function hallRenderAll(){
       }
       totalDesks+=sec.desks;
       secDiv.appendChild(grid);
+      // section footer: this section's own count and its students per grade
+      const footer=document.createElement('div'); footer.className='hl-section-footer';
+      const byG={}; const order=[];
+      list.forEach(st=>{ if(!(st.grade in byG)){ byG[st.grade]=0; order.push(st.grade); } byG[st.grade]++; });
+      const countEl=document.createElement('div');
+      countEl.innerHTML='عدد طلاب القطاع: <span class="cnt">'+list.length+'</span>';
+      footer.appendChild(countEl);
+      if(order.length){
+        const gEl=document.createElement('div'); gEl.className='hl-grades';
+        gEl.textContent=order.map(g=>g+': '+byG[g]).join('  ·  ');
+        footer.appendChild(gEl);
+      }
+      if(hallDirectorName.trim()){
+        const dirEl=document.createElement('div');
+        dirEl.textContent='مدير المدرسة: '+hallDirectorName.trim();
+        footer.appendChild(dirEl);
+      }
+      secDiv.appendChild(footer);
       hallDiv.appendChild(secDiv);
+      placedTotal+=list.length;
     });
 
-    // hall footer: count of this hall + its students per grade
-    const footer=document.createElement('div'); footer.className='hl-section-footer';
-    const byG={}; const order=[];
-    hallList.forEach(st=>{ if(!(st.grade in byG)){ byG[st.grade]=0; order.push(st.grade); } byG[st.grade]++; });
-    const countEl=document.createElement('div');
-    countEl.innerHTML='عدد طلاب القاعة: <span class="cnt">'+hallList.length+'</span>';
-    footer.appendChild(countEl);
-    if(order.length){
-      const gEl=document.createElement('div'); gEl.className='hl-grades';
-      gEl.textContent=order.map(g=>g+': '+byG[g]).join('  ·  ');
-      footer.appendChild(gEl);
-    }
-    if(hallDirectorName.trim()){
-      const dirEl=document.createElement('div');
-      dirEl.textContent='مدير المدرسة: '+hallDirectorName.trim();
-      footer.appendChild(dirEl);
-    }
-    hallDiv.appendChild(footer);
-    placedTotal+=hallList.length;
     hallsContainer.appendChild(hallDiv);
   });
 
