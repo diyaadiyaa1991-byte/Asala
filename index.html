@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 75</span>
+    <span class="ver" id="ver">الإصدار 76</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7489,6 +7489,7 @@ const RC_CSS='.rcard{width:186mm;max-width:100%;margin:0 auto 14px;background:#f
 '.rc-res{font-size:13px;margin-top:6px;border:1px solid #000;padding:4px}'+
 '.rc-res select{font:inherit}'+
 '.rc-note{font-size:11px;margin-top:8px;text-align:right}'+
+'.rc-msg{font-size:13px;margin-top:8px;text-align:center;font-weight:700;padding:6px;border-radius:6px;background:#f3f8ef}'+
 '@media print{.rcard{border:0;margin:0;width:100%;page-break-after:always;break-after:page}.rcard:last-child{page-break-after:auto;break-after:auto}}';
 
 function gradeOf(cls){ const toks=String(cls||"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").trim().split(/\s+/); for(const t of toks){ if(GR_ORD[t]) return GR_ORD[t]; } return 0; }
@@ -7546,8 +7547,11 @@ function rcTargets(R,g,scope,k,n){
   });
   return out;
 }
+const RC_COLS=[["t1","تشرين الأول"],["t2","تشرين الثاني"],["k1","كانون الأول"],["h1","معدل النصف الأول"],["ns","امتحان نصف السنة"],["sh","شباط"],["ad","آذار"],["ni","نيسان"],["h2","معدل النصف الثاني"],["an","معدل السعي السنوي"],["d1","الدور الأول"],["d2","الدور الثاني"],["d3","الدور الثالث"],["fr","نتيجة امتحان نهائية"],["fn","الدرجة النهائية"],["st","الحالة"]];
+function rcColOn(R,g,key){ return !(R.cols&&R.cols[g]&&R.cols[g][key]===false); }
 function rcCardHTML(R,k,n,edit){
   const [cls,letter]=k.split("||");
+  const g=gradeOf(cls);
   const row=rcRow(R,k,n);
   const info=(R.info[k]&&R.info[k][n])||{};
   const manual=(R.status[k]&&R.status[k][n])||"";
@@ -7562,15 +7566,30 @@ function rcCardHTML(R,k,n,edit){
   const H=R.head;
   const dv=v=>v==null?"—":resR(v);
   const mk=(x,kk)=> x.i[kk]?'<span class="rc-ign">إهمال</span>':(x.v[kk]==null?"—":arN(x.v[kk]));
-  const rows=row.items.map(x=>'<tr><td class="rc-sub">'+esc(x.s)+'</td>'+
-    ['t1','t2','k1'].map(kk=>'<td>'+mk(x,kk)+'</td>').join('')+
-    '<td class="rc-b">'+dv(x.h1)+'</td><td>'+mk(x,'ns')+'</td>'+
-    ['sh','ad','ni'].map(kk=>'<td>'+mk(x,kk)+'</td>').join('')+
-    '<td class="rc-b">'+dv(x.h2)+'</td><td class="rc-b">'+dv(x.an)+'</td>'+
-    ['d1','d2','d3'].map(kk=>'<td>'+mk(x,kk)+'</td>').join('')+
-    '<td class="rc-b">'+dv(x.fr)+'</td><td class="rc-fin">'+dv(x.fn)+'</td>'+
-    '<td class="'+(x.fn==null?'':x.ok?'ok':'bad')+'">'+(x.fn==null?'—':x.ok?'ناجحة':'راسبة')+'</td></tr>').join('');
-  const th='<tr><th>المادة</th><th>تشرين الأول</th><th>تشرين الثاني</th><th>كانون الأول</th><th>معدل النصف الأول</th><th>امتحان نصف السنة</th><th>شباط</th><th>آذار</th><th>نيسان</th><th>معدل النصف الثاني</th><th>معدل السعي السنوي</th><th>الدور الأول</th><th>الدور الثاني</th><th>الدور الثالث</th><th>نتيجة امتحان نهائية</th><th>الدرجة النهائية</th><th>الحالة</th></tr>';
+  const on=key=>rcColOn(R,g,key);
+  const cellOf=(x,key)=>{
+    switch(key){
+      case "h1": return '<td class="rc-b">'+dv(x.h1)+'</td>';
+      case "h2": return '<td class="rc-b">'+dv(x.h2)+'</td>';
+      case "an": return '<td class="rc-b">'+dv(x.an)+'</td>';
+      case "fr": return '<td class="rc-b">'+dv(x.fr)+'</td>';
+      case "fn": return '<td class="rc-fin">'+dv(x.fn)+'</td>';
+      case "st": return '<td class="'+(x.fn==null?'':x.ok?'ok':'bad')+'">'+(x.fn==null?'—':x.ok?'ناجحة':'راسبة')+'</td>';
+      default: return '<td>'+mk(x,key)+'</td>';
+    }
+  };
+  const visible=RC_COLS.filter(c=>on(c[0]));
+  const rows=row.items.map(x=>'<tr><td class="rc-sub">'+esc(x.s)+'</td>'+visible.map(c=>cellOf(x,c[0])).join('')+'</tr>').join('');
+  const th='<tr><th>المادة</th>'+visible.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr>';
+  const pass1=row.items.every(x=>x.h1!=null&&!x.f1);
+  const passHalf=row.items.every(x=>x.ns!=null&&!x.f2);
+  const finalOk=row.done&&row.items.every(x=>x.ok);
+  let msg;
+  if(finalOk) msg="مبروك النجاح! نتيجة رائعة وتعب مثمر، أحسنتِ وافتخرنا بك.";
+  else if(pass1&&passHalf) msg="ممتاز! حققتِ النجاح بالفصل الأول ونصف السنة، واصلي بنفس الهمة لتكملي النجاح بتفوق.";
+  else if(pass1) msg="جميل! نجحتِ بالفصل الأول، حافظي على هذا المستوى وركزي على امتحان نصف السنة.";
+  else if(passHalf) msg="عمل رائع! نجحتِ بامتحان نصف السنة، استمري بالاجتهاد وستحققين النجاح النهائي.";
+  else msg="لا تيأسي، الفرصة ما زالت أمامك. كل خطوة تعب تقرّبك من النجاح، ثابري وراجعي دروسك وستصلين بإذن الله.";
   const idHTML=edit? '<input data-rc="id" data-k="'+esc(k)+'" data-n="'+encodeURIComponent(n)+'" value="'+esc(info.id||"")+'" placeholder="الرقم الإلكتروني">' : '<b>'+esc(info.id||"—")+'</b>';
   const stSel=edit? '<select data-rc="st" data-k="'+esc(k)+'" data-n="'+encodeURIComponent(n)+'">'+['','ناجحة','مكملة','راسبة'].map(o=>'<option value="'+o+'"'+(o===manual?' selected':'')+'>'+(o||'تلقائي')+'</option>').join('')+'</select>' : '';
   return '<div class="rcard" dir="rtl">'+
@@ -7580,6 +7599,7 @@ function rcCardHTML(R,k,n,edit){
     '<table class="rc-tbl"><thead>'+th+'</thead><tbody>'+rows+'</tbody></table>'+
     '<div class="rc-sum"><span>المجموع الكلي: <b>'+(row.cnt?arN(Math.round(row.tot)):"—")+'</b></span><span>المعدل العام: <b>'+dv(row.avg)+'</b></span><span>المواد المكتملة: <b>'+arN(row.cnt)+' / '+arN(row.items.length)+'</b></span><span>الترتيب في الشعبة: <b>'+rank+'</b></span></div>'+
     '<div class="rc-fail">رسوب بالفصل الأول: '+arN(row.f1)+' مادة · بنصف السنة: '+arN(row.f2)+' · بنهاية السنة: '+arN(row.fe)+'</div>'+
+    '<div class="rc-msg">'+msg+'</div>'+
     '<div class="rc-res">النتيجة: <b>'+esc(st)+'</b> '+stSel+'</div>'+
     '<div class="rc-note">ملاحظة إدارة المدرسة: ..............................................................</div>'+
     '</div>';
@@ -7654,6 +7674,7 @@ function rcRender(){
   ov.querySelector("#rcStu").style.display=R.rcScope==="stu"?"":"none";
   ov.querySelector("#rcSchool").value=R.head.school||"";
   ov.querySelector("#rcYear").value=R.head.year||"";
+  ov.querySelector("#rcCols").innerHTML=RC_COLS.map(c=>'<label><input type="checkbox" data-col="'+c[0]+'"'+(rcColOn(R,g,c[0])?' checked':'')+'> '+c[1]+'</label>').join("");
   const body=ov.querySelector("#resBody");
   const t=rcTargets(R,g,R.rcScope,R.rcS,R.rcT);
   if(!t.length){ body.innerHTML='<p class="resnote">ما في طالبات لهذا الاختيار. استورد الشعب من زر (📋 الشفوي) أولاً.</p>'; return; }
@@ -7793,6 +7814,10 @@ function openRes(){
         '<label>الفترة <select id="tplPer"><option value="1">'+TP_PNAME[1]+'</option><option value="2">'+TP_PNAME[2]+'</option><option value="3">'+TP_PNAME[3]+'</option></select></label>'+
         '<button class="rbtn" id="tplExport">📤 قالب للمدرس</button>'+
         '<button class="rbtn" id="impBtn">📥 استيراد ملف مدرس</button>'+
+        '<button class="rbtn" id="impXlsN">👥 أسماء من إكسل</button>'+
+        '<button class="rbtn" id="impXlsG">📥 درجات من إكسل</button>'+
+        '<input type="file" id="impXlsNF" accept=".xlsx" style="display:none">'+
+        '<input type="file" id="impXlsGF" accept=".xlsx" style="display:none">'+
         '<input type="file" id="impFile" accept=".json,application/json" style="display:none">'+
         '<label><input type="checkbox" id="lk1"> 🔒 قفل الفترة الأولى</label>'+
         '<label><input type="checkbox" id="lk2"> 🔒 قفل نصف السنة</label>'+
@@ -7801,6 +7826,7 @@ function openRes(){
       '<div id="rcBar" class="rcbar" style="display:none">'+
         '<label>النطاق <select id="rcScope"><option value="all">كل الشعب</option><option value="sec">شعبة واحدة</option><option value="stu">طالبة واحدة</option></select></label>'+
         '<select id="rcSec"></select><select id="rcStu"></select>'+
+        '<div id="rcCols" style="display:flex;gap:4px 10px;flex-wrap:wrap;width:100%;font-size:12px"></div>'+
         '<input id="rcSchool" placeholder="اسم المدرسة" style="min-width:180px">'+
         '<input id="rcYear" placeholder="السنة الدراسية" style="min-width:110px">'+
         '<button class="rbtn" id="rcPrint">🖨️ طباعة</button>'+
@@ -7817,6 +7843,9 @@ function openRes(){
       if(t.id==="impFile"){ const f=t.files[0]; t.value=""; if(!f) return; f.text().then(x=>{ let obj; try{ obj=JSON.parse(x); }catch(e){ toast("الملف مو صحيح"); return; } try{ const n=tpImport(obj); if(n<0) toast("هذي الفترة مقفلة، ما ينقبل الملف"); else { toast("تم استيراد "+n+" طالبة لمادة "+obj.subj); resRender(); } }catch(e){ toast("ملف غير مطابق للقالب"); } }); return; }
       if(t.id==="tplFile"){ const f=t.files[0]; if(!f) return; f.text().then(x=>{ try{ const obj=JSON.parse(x); if(obj.kind!=="emis-teacher"||obj.v!==2) throw 0; R.tpl=obj; save(); tpRender(); }catch(e){ toast("هذا مو ملف قالب صحيح"); } }); return; }
       if(t.dataset.tp){ tpCell(t); return; }
+      if(t.dataset.col){ R.cols=R.cols||{}; R.cols[R.rcG]=R.cols[R.rcG]||{}; R.cols[R.rcG][t.dataset.col]=t.checked; save(); rcRender(); return; }
+      if(t.id==="impXlsGF"){ const f=t.files[0]; t.value=""; if(f) resImportGrades(f).catch(()=>toast("تعذر قراءة ملف الإكسل")); return; }
+      if(t.id==="impXlsNF"){ const f=t.files[0]; t.value=""; if(f) resImportNames(f).catch(()=>toast("تعذر قراءة ملف الأسماء")); return; }
       if(t.id==="tpSubjSel"){ R.tpl.cur=t.value; save(); tpRender(); return; }
       if(t.id==="rcSec"){ R.rcS=t.value; R.rcT=""; save(); rcRender(); return; }
       if(t.id==="rcScope"){ R.rcScope=t.value; save(); rcRender(); return; }
@@ -7850,6 +7879,8 @@ function openRes(){
       tpDownload(obj,"قالب-الصف-"+(GR_NAME[R.rcG]||"")+"-فترة"+p+".json");
     };
     ov.querySelector("#impBtn").onclick=()=>ov.querySelector("#impFile").click();
+    ov.querySelector("#impXlsN").onclick=()=>ov.querySelector("#impXlsNF").click();
+    ov.querySelector("#impXlsG").onclick=()=>ov.querySelector("#impXlsGF").click();
     ov.addEventListener("click",e=>{
       const R=resStore();
       if(e.target.id==="tplSave"){ if(R.tpl){ tpDownload(tpOut(R.tpl),"درجات-"+R.tpl.cur+"-فترة"+R.tpl.period+".json"); } }
@@ -7952,6 +7983,49 @@ function tpCell(t){
   if(t.dataset.tig){ row.i[f]=t.checked; }
   else { row.v[f]=resDigits(t.value); }
   save(); tpRender();
+}
+/* ===== استيراد من الإكسل ===== */
+const RES_HDR={"تشرين الاول":"t1","تشرين الثاني":"t2","كانون الاول":"k1","امتحان نصف السنه":"ns","نصف السنه":"ns","شباط":"sh","اذار":"ad","نيسان":"ni","الدور الاول":"d1","الدور الثاني":"d2","الدور الثالث":"d3"};
+function resNorm(t){ return String(t||"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim(); }
+async function resImportNames(file){
+  let ROSx=[];
+  try{ ROSx=rosterFromCells(await xlsxCells(file,"الاسماء")); }catch(e){}
+  if(!ROSx.length){ ROSx=rosterFromCells(await xlsxCells(file)); }
+  if(!ROSx.length){ toast("ما لقيت أسماء بالملف. تأكد إن أسماء الصفوف بالسطر الأول"); return; }
+  const O=orData();
+  ROSx.forEach(r=>{
+    const obj={cls:r.cls,sec:r.sec,n:r.names.length,st:r.names};
+    const i=O.secs.findIndex(x=>x.cls===r.cls&&x.sec===r.sec);
+    if(i>=0) O.secs[i]=obj; else O.secs.push(obj);
+  });
+  save(); toast("تم استيراد "+ROSx.length+" شعبة من الإكسل"); resSetView();
+}
+async function resImportGrades(file){
+  const R=resStore();
+  const subj=R.subj, key=R.sel;
+  const sec=resSections().find(x=>x.cls+"||"+x.sec===key);
+  if(!sec){ toast("اختر الشعبة أولاً من القائمة"); return; }
+  const cells=await xlsxCells(file);
+  const byRow={}; cells.forEach(c=>{ (byRow[c.row]=byRow[c.row]||{})[c.col]=c.text; });
+  const rowsN=Object.keys(byRow).map(Number).sort((a,b)=>a-b);
+  let hRow=null, nameCol=null;
+  for(const r of rowsN){ for(const col in byRow[r]){ if(/اسم/.test(resNorm(byRow[r][col]))){ hRow=r; nameCol=col; break; } } if(hRow!=null) break; }
+  if(hRow==null){ toast("ما لقيت عمود اسم الطالبة بالملف"); return; }
+  const colMap={};
+  Object.entries(byRow[hRow]).forEach(([col,t])=>{ const k=RES_HDR[resNorm(t)]; if(k) colMap[col]=k; });
+  if(!Object.keys(colMap).length){ toast("ما لقيت أعمدة الأشهر بالملف (تشرين الأول، ...)"); return; }
+  const names=new Map(sec.st.map(n=>[resNorm(n),n]));
+  let n=0, miss=0;
+  rowsN.filter(r=>r>hRow).forEach(r=>{
+    const nm=names.get(resNorm(byRow[r][nameCol]||""));
+    if(!nm){ if(byRow[r][nameCol]) miss++; return; }
+    R.d[subj]=R.d[subj]||{}; R.d[subj][key]=R.d[subj][key]||{};
+    const cur=R.d[subj][key][nm]=R.d[subj][key][nm]||{v:{},i:{}};
+    Object.entries(colMap).forEach(([col,k])=>{ const t=byRow[r][col]; if(t!==undefined&&t!=="") cur.v[k]=resDigits(t); });
+    n++;
+  });
+  save(); resSetView();
+  toast("تم استيراد درجات "+n+" طالبة لمادة "+subj+(miss?" (ما طابقت "+miss+" اسم)":""));
 }
 $("bRes").onclick=openRes;
 
