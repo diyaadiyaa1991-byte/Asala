@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 74</span>
+    <span class="ver" id="ver">الإصدار 75</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7790,7 +7790,6 @@ function openRes(){
       '<button class="rbtn" id="resClose">✕ إغلاق</button></div>'+
       '<div id="admBar" class="rcbar" style="display:flex">'+
         '<label>الصف <select id="rcGrade"></select></label>'+
-        '<label>المادة <select id="tplSubj"></select></label>'+
         '<label>الفترة <select id="tplPer"><option value="1">'+TP_PNAME[1]+'</option><option value="2">'+TP_PNAME[2]+'</option><option value="3">'+TP_PNAME[3]+'</option></select></label>'+
         '<button class="rbtn" id="tplExport">📤 قالب للمدرس</button>'+
         '<button class="rbtn" id="impBtn">📥 استيراد ملف مدرس</button>'+
@@ -7809,7 +7808,6 @@ function openRes(){
         '<button class="rbtn" id="rcXls">📗 Excel</button>'+
       '</div><div id="resBody"></div>';
     document.body.appendChild(ov);
-    ov.querySelector("#tplSubj").innerHTML=rcSubjects(0).map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
     ov.addEventListener("change",e=>{
       const R=resStore(); const t=e.target;
       if(t.id==="resSec"){ R.sel=t.value; save(); resRender(); return; }
@@ -7817,8 +7815,9 @@ function openRes(){
       if(t.id==="rcGrade"){ R.rcG=+t.value; R.rcS=""; R.rcT=""; save(); resSetView(); return; }
       if(/^lk[123]$/.test(t.id)){ R.lock=R.lock||{}; R.lock["p"+t.id.slice(2)]=t.checked; save(); toast(t.checked?"تم قفل الفترة":"تم فتح الفترة"); return; }
       if(t.id==="impFile"){ const f=t.files[0]; t.value=""; if(!f) return; f.text().then(x=>{ let obj; try{ obj=JSON.parse(x); }catch(e){ toast("الملف مو صحيح"); return; } try{ const n=tpImport(obj); if(n<0) toast("هذي الفترة مقفلة، ما ينقبل الملف"); else { toast("تم استيراد "+n+" طالبة لمادة "+obj.subj); resRender(); } }catch(e){ toast("ملف غير مطابق للقالب"); } }); return; }
-      if(t.id==="tplFile"){ const f=t.files[0]; if(!f) return; f.text().then(x=>{ try{ const obj=JSON.parse(x); if(obj.kind!=="emis-teacher") throw 0; R.tpl=obj; save(); tpRender(); }catch(e){ toast("هذا مو ملف قالب صحيح"); } }); return; }
+      if(t.id==="tplFile"){ const f=t.files[0]; if(!f) return; f.text().then(x=>{ try{ const obj=JSON.parse(x); if(obj.kind!=="emis-teacher"||obj.v!==2) throw 0; R.tpl=obj; save(); tpRender(); }catch(e){ toast("هذا مو ملف قالب صحيح"); } }); return; }
       if(t.dataset.tp){ tpCell(t); return; }
+      if(t.id==="tpSubjSel"){ R.tpl.cur=t.value; save(); tpRender(); return; }
       if(t.id==="rcSec"){ R.rcS=t.value; R.rcT=""; save(); rcRender(); return; }
       if(t.id==="rcScope"){ R.rcScope=t.value; save(); rcRender(); return; }
       if(t.id==="rcStu"){ R.rcT=t.value; save(); rcRender(); return; }
@@ -7845,15 +7844,15 @@ function openRes(){
     ov.querySelector("#rcXls").onclick=()=>rcXlsx().catch(()=>toast("تعذر إنشاء ملف Excel"));
     ov.querySelector("#resTch").onclick=()=>{ const R=resStore(); R.view=R.view==="teacher"?"sheet":"teacher"; save(); resSetView(); };
     ov.querySelector("#tplExport").onclick=()=>{
-      const R=resStore(); const subj=ov.querySelector("#tplSubj").value; const p=+ov.querySelector("#tplPer").value;
-      const obj=tpBuild(R,subj,p,R.rcG);
+      const R=resStore(); const p=+ov.querySelector("#tplPer").value;
+      const obj=tpBuild(R,p,R.rcG);
       if(!obj.sections.length){ toast("ما في شعب لهذا الصف"); return; }
-      tpDownload(obj,"قالب-"+subj+"-فترة"+p+"-"+(GR_NAME[R.rcG]||"")+".json");
+      tpDownload(obj,"قالب-الصف-"+(GR_NAME[R.rcG]||"")+"-فترة"+p+".json");
     };
     ov.querySelector("#impBtn").onclick=()=>ov.querySelector("#impFile").click();
     ov.addEventListener("click",e=>{
       const R=resStore();
-      if(e.target.id==="tplSave"){ if(R.tpl) tpDownload(R.tpl,"درجات-"+R.tpl.subj+"-فترة"+R.tpl.period+".json"); }
+      if(e.target.id==="tplSave"){ if(R.tpl){ tpDownload(tpOut(R.tpl),"درجات-"+R.tpl.cur+"-فترة"+R.tpl.period+".json"); } }
       if(e.target.id==="tplClear"){ R.tpl=null; save(); tpRender(); }
     });
     ov.querySelector("#resClose").onclick=()=>ov.remove();
@@ -7871,24 +7870,33 @@ function tpDownload(obj,name){
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
 }
-function tpBuild(R,subj,p,g){
+function tpBuild(R,p,g){
   const fields=TP_FIELDS[p];
+  const subjects=rcSubjects(g);
   const secs=resSections().filter(x=>gradeOf(x.cls)===g);
-  return {kind:"emis-teacher",v:1,subj:subj,grade:g,period:p,locked:tpLocked(R,p),
+  return {kind:"emis-teacher",v:2,grade:g,period:p,locked:tpLocked(R,p),subjects:subjects,cur:subjects[0]||"",
     sections:secs.map(x=>{
       const k=x.cls+"||"+x.sec; const rows={};
       x.st.forEach(n=>{
-        const r=(R.d[subj]&&R.d[subj][k]&&R.d[subj][k][n])||{v:{},i:{}};
-        const v={},i={};
-        fields.forEach(f=>{ v[f]=(r.v[f]===undefined?null:r.v[f]); i[f]=!!r.i[f]; });
-        rows[n]={v,i};
+        rows[n]={};
+        subjects.forEach(sj=>{
+          const r=(R.d[sj]&&R.d[sj][k]&&R.d[sj][k][n])||{v:{},i:{}};
+          const v={},i={};
+          fields.forEach(f=>{ v[f]=(r.v[f]===undefined?null:r.v[f]); i[f]=!!r.i[f]; });
+          rows[n][sj]={v,i};
+        });
       });
       return {k:k,names:x.st.slice(),rows:rows};
     })};
 }
+function tpOut(T){
+  // ملف المدرس: مادته فقط، بنفس صيغة الاستيراد
+  return {kind:"emis-teacher",v:1,subj:T.cur,grade:T.grade,period:T.period,locked:T.locked,
+    sections:T.sections.map(s=>({k:s.k,names:s.names,rows:Object.fromEntries(s.names.map(n=>[n,(s.rows[n]&&s.rows[n][T.cur])||{v:{},i:{}}]))}))};
+}
 function tpImport(obj){
   const R=resStore();
-  if(!obj||obj.kind!=="emis-teacher"||obj.v!==1||!TP_FIELDS[obj.period]) throw new Error("bad");
+  if(!obj||obj.kind!=="emis-teacher"||obj.v!==1||!TP_FIELDS[obj.period]||!obj.subj) throw new Error("bad");
   if(tpLocked(R,obj.period)) return -1;
   const fields=TP_FIELDS[obj.period]; let n=0;
   (obj.sections||[]).forEach(s=>{
@@ -7914,13 +7922,16 @@ function tpRender(){
     return;
   }
   const fields=TP_FIELDS[T.period]||[]; const locked=!!T.locked;
-  let h='<p class="resnote"><b>المادة: '+esc(T.subj)+'</b> — '+esc(TP_PNAME[T.period]||"")+(locked?' — <b style="color:#b00000">مقفلة، ما تنفع التعديل</b>':'')+'</p>';
+  let h='<div style="margin:6px 4px"><label>اختر مادتك: <select id="tpSubjSel">'+
+    T.subjects.map(x=>'<option value="'+esc(x)+'"'+(x===T.cur?' selected':'')+'>'+esc(x)+'</option>').join("")+
+    '</select></label></div>'+
+    '<p class="resnote"><b>المادة: '+esc(T.cur)+'</b> — '+esc(TP_PNAME[T.period]||"")+(locked?' — <b style="color:#b00000">مقفلة، ما تنفع التعديل</b>':'')+'</p>';
   T.sections.forEach((s,si)=>{
     h+='<h4 style="margin:12px 4px 4px">الشعبة: '+esc(s.k.replace("||"," - شعبة "))+'</h4>'+
       '<div class="resscroll"><table class="restbl"><thead><tr><th class="rn">اسم الطالبة</th>'+
       fields.map(f=>'<th>'+TP_LBL[f]+'</th><th>إهمال</th>').join('')+'</tr></thead><tbody>';
     s.names.forEach(n=>{
-      const row=s.rows[n]||{v:{},i:{}};
+      const row=(s.rows[n]&&s.rows[n][T.cur])||{v:{},i:{}};
       h+='<tr><td class="rn">'+esc(n)+'</td>'+fields.map(f=>{
         const ig=!!row.i[f];
         return '<td class="rcell"><input class="ri" inputmode="decimal" data-tp="'+si+'" data-tn="'+encodeURIComponent(n)+'" data-tf="'+f+'" value="'+(row.v[f]==null?'':row.v[f])+'"'+((ig||locked)?' disabled':'')+'></td>'+
@@ -7929,19 +7940,19 @@ function tpRender(){
     });
     h+='</tbody></table></div>';
   });
-  h+='<div style="margin:12px 4px;display:flex;gap:8px;flex-wrap:wrap"><button class="rbtn" id="tplSave" style="background:#1d6b8e;color:#fff">💾 حفظ وتصدير الملف للإدارة</button>'+
+  h+='<div style="margin:12px 4px;display:flex;gap:8px;flex-wrap:wrap"><button class="rbtn" id="tplSave" style="background:#1d6b8e;color:#fff">💾 حفظ وتصدير ملف مادتي للإدارة</button>'+
      '<button class="rbtn" id="tplClear" style="border:1px solid #1d6b8e">تغيير الملف</button></div>';
   body.innerHTML=h;
 }
 function tpCell(t){
   const R=resStore(); const T=R.tpl; if(!T) return;
   const si=+t.dataset.tp, n=decodeURIComponent(t.dataset.tn), f=t.dataset.tf;
-  const row=T.sections[si].rows[n]; if(!row||T.locked) return;
+  const sec=T.sections[si]; if(!sec||T.locked) return;
+  sec.rows[n]=sec.rows[n]||{}; const row=sec.rows[n][T.cur]=sec.rows[n][T.cur]||{v:{},i:{}};
   if(t.dataset.tig){ row.i[f]=t.checked; }
   else { row.v[f]=resDigits(t.value); }
   save(); tpRender();
 }
-
 $("bRes").onclick=openRes;
 
 $("vtk").addEventListener("mousedown",e=>e.preventDefault());
