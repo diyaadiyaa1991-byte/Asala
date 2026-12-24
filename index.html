@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 72</span>
+    <span class="ver" id="ver">الإصدار 73</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7457,10 +7457,51 @@ $("bCmds").onclick=vHelpSheet;
 $("bQuran").onclick=openQuran;
 $("bOral").onclick=openOral;
 
-/* ===== جدول النتائج (EMIS) ===== */
+/* ===== جدول النتائج (EMIS) + كارت الدرجات ===== */
 const RES_IN=[["t1","تشرين الأول"],["t2","تشرين الثاني"],["k1","كانون الأول"],["ns","امتحان نصف السنة"],["sh","شباط"],["ad","آذار"],["ni","نيسان"],["d1","امتحان الدور الأول"],["d2","امتحان الدور الثاني"],["d3","امتحان الدور الثالث"]];
+const GR_NAME=["","الأول","الثاني","الثالث","الرابع","الخامس","السادس"];
+const GR_ORD={"اول":1,"الاول":1,"ثاني":2,"الثاني":2,"ثالث":3,"الثالث":3,"رابع":4,"الرابع":4,"خامس":5,"الخامس":5,"سادس":6,"السادس":6};
+const GR_SUBJ={};
+GR_SUBJ[1]=["التربية الإسلامية","اللغة العربية","اللغة الإنكليزية","الاجتماعيات","الرياضيات","الفيزياء","الأحياء","الكيمياء","التربية الأخلاقية","التربية الرياضية","التربية الفنية"];
+GR_SUBJ[2]=GR_SUBJ[1].slice();
+GR_SUBJ[3]=GR_SUBJ[1].map(s=>s==="التربية الأخلاقية"?"الحاسوب":s);
+GR_SUBJ[4]=["التربية الإسلامية","اللغة العربية","اللغة الإنكليزية","التاريخ","الجغرافية","الرياضيات","علم الاجتماع","الاقتصاد","التربية الرياضية","التربية الفنية"];
+GR_SUBJ[5]=["التربية الإسلامية","اللغة العربية","اللغة الإنكليزية","التاريخ","الجغرافية","الرياضيات","الاقتصاد","التربية الرياضية","التربية الفنية","الحاسوب"];
+GR_SUBJ[6]=["التربية الإسلامية","اللغة العربية","اللغة الإنكليزية","التاريخ","الجغرافية","الرياضيات","علم الاجتماع","الاقتصاد","التربية الرياضية","التربية الفنية","الحاسوب"];
+const RC_CSS='.rcard{width:186mm;max-width:100%;margin:0 auto 14px;background:#fff;color:#000;padding:7mm;border:1px solid #888;box-sizing:border-box;font-family:Tahoma,Arial,sans-serif;direction:rtl;text-align:center}'+
+'.rc-top{display:flex;justify-content:space-between;align-items:flex-start;font-size:11px;font-weight:700;gap:6px}'+
+'.rc-school{font-size:14px}'+
+'.rc-title{text-align:center;font-size:15px;font-weight:800;margin:6px 0;border-top:2px solid #000;border-bottom:2px solid #000;padding:3px}'+
+'.rc-info{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-bottom:6px;text-align:right}'+
+'.rc-info input{width:130px;font:inherit;border:1px solid #999;padding:1px 3px}'+
+'.rc-tbl{width:100%;border-collapse:collapse;font-size:9.5px}'+
+'.rc-tbl th,.rc-tbl td{border:1px solid #000;padding:2px;text-align:center}'+
+'.rc-tbl th{background:#e9e9e9;font-weight:700}'+
+'.rc-tbl .rc-sub{text-align:right;font-weight:700;white-space:nowrap}'+
+'.rc-tbl .rc-b{background:#f3f8ef;font-weight:700}'+
+'.rc-tbl .rc-fin{font-weight:800}'+
+'.rc-tbl td.ok{color:#1a6b1a;font-weight:700}'+
+'.rc-tbl td.bad{color:#b00000;font-weight:700}'+
+'.rc-ign{color:#888;font-size:8px}'+
+'.rc-tbl td:last-child{font-size:8.5px;padding:2px 1px;white-space:nowrap}'+
+'.rc-sum{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-top:6px;text-align:right}'+
+'.rc-fail{font-size:11px;margin-top:4px;text-align:right}'+
+'.rc-res{font-size:13px;margin-top:6px;border:1px solid #000;padding:4px}'+
+'.rc-res select{font:inherit}'+
+'.rc-note{font-size:11px;margin-top:8px;text-align:right}'+
+'@media print{.rcard{border:0;margin:0;width:100%;page-break-after:always;break-after:page}.rcard:last-child{page-break-after:auto;break-after:auto}}';
+
+function gradeOf(cls){ const toks=String(cls||"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").trim().split(/\s+/); for(const t of toks){ if(GR_ORD[t]) return GR_ORD[t]; } return 0; }
+function rcSubjects(g){ return GR_SUBJ[g]||[...new Set(Object.values(GR_SUBJ).flat())]; }
+function arN(v){ return String(v).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]); }
+function xmlEsc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function resDigits(v){ const t=String(v==null?"":v).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g,".").replace(/,/g,".").trim(); const n=parseFloat(t); return isNaN(n)?null:n; }
-function resStore(){ data.res=data.res||{subj:"",sel:"",d:{}}; return data.res; }
+function resStore(){
+  data.res=data.res||{subj:"",sel:"",d:{}};
+  const R=data.res; R.d=R.d||{}; R.info=R.info||{}; R.status=R.status||{};
+  R.head=R.head||{min:"جمهورية العراق — وزارة التربية",school:"ثانوية الرطبة للبنات",year:"2026-2027"};
+  return R;
+}
 function resCalc(v,i){
   const ok=k=>v[k]!=null && !i[k];
   const avgOf=ks=>{const a=ks.filter(ok).map(k=>v[k]); return a.length? a.reduce((x,y)=>x+y,0)/a.length : null};
@@ -7472,20 +7513,91 @@ function resCalc(v,i){
   const fn=an==null? null : (fr==null? an : (an+fr)/2);
   return {h1,h2,an,fr,fn};
 }
-function resR(x){ return x==null? "" : String(Math.round(x)).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]); }
+function resR(x){ return x==null? "" : arN(Math.round(x)); }
 function resSections(){ return orData().secs||[]; }
+
+/* ---- كارت الطالبة: يحسب كل شي من نفس بيانات الجدول ---- */
+function rcRow(R,k,n){
+  const g=gradeOf(k.split("||")[0]);
+  const R0=x=>x==null?null:Math.round(x);
+  const items=rcSubjects(g).map(s=>{
+    const r=R.d[s]&&R.d[s][k]&&R.d[s][k][n];
+    const v=r?r.v:{}, i=r?r.i:{};
+    const c=resCalc(v,i);
+    const it={s,v,i,h1:R0(c.h1),h2:R0(c.h2),an:R0(c.an),fr:R0(c.fr),fn:R0(c.fn),ns:(v.ns!=null&&!i.ns)?Math.round(v.ns):null};
+    it.f1=it.h1!=null&&it.h1<50; it.f2=it.ns!=null&&it.ns<50; it.fe=it.fn!=null&&it.fn<50;
+    it.ok=it.fn!=null&&it.fn>=50;
+    return it;
+  });
+  const done=items.every(x=>x.fn!=null);
+  const got=items.filter(x=>x.fn!=null);
+  const tot=got.reduce((a,x)=>a+x.fn,0);
+  const avg=got.length? tot/got.length : null;
+  const f1=items.filter(x=>x.f1).length, f2=items.filter(x=>x.f2).length, fe=items.filter(x=>x.fe).length;
+  const autoSt=!done? "غير مكتمل" : (f1+f2+fe===0? "ناجحة" : "راسب أو مكمل (حدد يدوياً)");
+  return {items,done,tot,avg,cnt:got.length,f1,f2,fe,autoSt};
+}
+function rcTargets(R,g,scope,k,n){
+  const secs=resSections().filter(x=>gradeOf(x.cls)===g);
+  const out=[];
+  secs.filter(x=>scope==="all"||(x.cls+"||"+x.sec)===k).forEach(x=>{
+    const kk=x.cls+"||"+x.sec;
+    (scope==="stu"?[n]:x.st).forEach(nm=>{ if(nm) out.push({k:kk,n:nm}); });
+  });
+  return out;
+}
+function rcCardHTML(R,k,n,edit){
+  const [cls,letter]=k.split("||");
+  const row=rcRow(R,k,n);
+  const info=(R.info[k]&&R.info[k][n])||{};
+  const manual=(R.status[k]&&R.status[k][n])||"";
+  const st=manual||row.autoSt;
+  const sec=resSections().find(x=>x.cls+"||"+x.sec===k);
+  let rank="—";
+  if(row.avg!=null&&sec){
+    const me=Math.round(row.avg);
+    const better=sec.st.filter(m=>{const a=rcRow(R,k,m).avg; return a!=null&&Math.round(a)>me}).length;
+    rank=arN(better+1);
+  }
+  const H=R.head;
+  const dv=v=>v==null?"—":resR(v);
+  const mk=(x,kk)=> x.i[kk]?'<span class="rc-ign">إهمال</span>':(x.v[kk]==null?"—":arN(x.v[kk]));
+  const rows=row.items.map(x=>'<tr><td class="rc-sub">'+esc(x.s)+'</td>'+
+    ['t1','t2','k1'].map(kk=>'<td>'+mk(x,kk)+'</td>').join('')+
+    '<td class="rc-b">'+dv(x.h1)+'</td><td>'+mk(x,'ns')+'</td>'+
+    ['sh','ad','ni'].map(kk=>'<td>'+mk(x,kk)+'</td>').join('')+
+    '<td class="rc-b">'+dv(x.h2)+'</td><td class="rc-b">'+dv(x.an)+'</td>'+
+    ['d1','d2','d3'].map(kk=>'<td>'+mk(x,kk)+'</td>').join('')+
+    '<td class="rc-b">'+dv(x.fr)+'</td><td class="rc-fin">'+dv(x.fn)+'</td>'+
+    '<td class="'+(x.fn==null?'':x.ok?'ok':'bad')+'">'+(x.fn==null?'—':x.ok?'ناجحة':'راسبة')+'</td></tr>').join('');
+  const th='<tr><th>المادة</th><th>تشرين الأول</th><th>تشرين الثاني</th><th>كانون الأول</th><th>معدل النصف الأول</th><th>امتحان نصف السنة</th><th>شباط</th><th>آذار</th><th>نيسان</th><th>معدل النصف الثاني</th><th>معدل السعي السنوي</th><th>الدور الأول</th><th>الدور الثاني</th><th>الدور الثالث</th><th>نتيجة امتحان نهائية</th><th>الدرجة النهائية</th><th>الحالة</th></tr>';
+  const idHTML=edit? '<input data-rc="id" data-k="'+esc(k)+'" data-n="'+encodeURIComponent(n)+'" value="'+esc(info.id||"")+'" placeholder="الرقم الإلكتروني">' : '<b>'+esc(info.id||"—")+'</b>';
+  const stSel=edit? '<select data-rc="st" data-k="'+esc(k)+'" data-n="'+encodeURIComponent(n)+'">'+['','ناجحة','مكملة','راسبة'].map(o=>'<option value="'+o+'"'+(o===manual?' selected':'')+'>'+(o||'تلقائي')+'</option>').join('')+'</select>' : '';
+  return '<div class="rcard" dir="rtl">'+
+    '<div class="rc-top"><div>'+esc(H.min)+'</div><div class="rc-school">'+esc(H.school)+'</div><div>السنة الدراسية '+esc(H.year)+'</div></div>'+
+    '<div class="rc-title">وثيقة درجات ونتيجة امتحانات الطالبة</div>'+
+    '<div class="rc-info"><div>اسم الطالبة: <b>'+esc(n)+'</b></div><div>الصف: <b>'+esc(cls)+'</b></div><div>الشعبة: <b>'+esc(letter||"—")+'</b></div><div>الرقم الإلكتروني: '+idHTML+'</div></div>'+
+    '<table class="rc-tbl"><thead>'+th+'</thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="rc-sum"><span>المجموع الكلي: <b>'+(row.cnt?arN(Math.round(row.tot)):"—")+'</b></span><span>المعدل العام: <b>'+dv(row.avg)+'</b></span><span>المواد المكتملة: <b>'+arN(row.cnt)+' / '+arN(row.items.length)+'</b></span><span>الترتيب في الشعبة: <b>'+rank+'</b></span></div>'+
+    '<div class="rc-fail">رسوب بالفصل الأول: '+arN(row.f1)+' مادة · بنصف السنة: '+arN(row.f2)+' · بنهاية السنة: '+arN(row.fe)+'</div>'+
+    '<div class="rc-res">النتيجة: <b>'+esc(st)+'</b> '+stSel+'</div>'+
+    '<div class="rc-note">ملاحظة إدارة المدرسة: ..............................................................</div>'+
+    '</div>';
+}
+
 function resRender(){
   const ov=document.getElementById("resov"); if(!ov) return;
   const R=resStore(); const secs=resSections();
   const sel=R.sel && secs.find(x=>x.cls+"||"+x.sec===R.sel) ? R.sel : (secs[0]? secs[0].cls+"||"+secs[0].sec : "");
   R.sel=sel;
-  const subj=(R.subj||"").trim()||"بدون مادة";
   const cur=secs.find(x=>x.cls+"||"+x.sec===sel);
   const body=ov.querySelector("#resBody");
-  const opts=secs.map(x=>{const k=x.cls+"||"+x.sec; return '<option value="'+esc(k)+'"'+(k===sel?' selected':'')+'>'+esc(x.cls)+(x.sec?' - شعبة '+esc(x.sec):'')+'</option>'}).join("");
-  ov.querySelector("#resSec").innerHTML=opts;
-  ov.querySelector("#resSubj").value=R.subj||"";
+  ov.querySelector("#resSec").innerHTML=secs.map(x=>{const k=x.cls+"||"+x.sec; return '<option value="'+esc(k)+'"'+(k===sel?' selected':'')+'>'+esc(x.cls)+(x.sec?' - شعبة '+esc(x.sec):'')+'</option>'}).join("");
+  const list=rcSubjects(cur?gradeOf(cur.cls):0);
+  if(!list.includes(R.subj)) R.subj=list[0]||"";
+  ov.querySelector("#resSubj").innerHTML=list.map(s=>'<option value="'+esc(s)+'"'+(s===R.subj?' selected':'')+'>'+esc(s)+'</option>').join("");
   if(!cur){ body.innerHTML='<p class="resnote">ما في شعب بعد. روح لزر (📋 الشفوي) واستورد الشعب أولاً، وبعدين ارجع هنا.</p>'; return; }
+  const subj=(R.subj||"").trim()||"بدون مادة";
   const sub=(R.d[subj]=R.d[subj]||{}); const sc=(sub[sel]=sub[sel]||{});
   let rows="";
   cur.st.forEach((name,idx)=>{
@@ -7513,12 +7625,120 @@ function resRender(){
     '<th>شباط</th><th>آذار</th><th>نيسان</th><th></th><th></th>'+
     '<th>الدور الأول</th><th>الدور الثاني</th><th>الدور الثالث</th><th></th><th></th>'+
     '</tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<p class="resnote">✔ علامة "إهمال" تعني أن الامتحان ما ينحسب ولا يطلع بالنتيجة. المعدلات تطلع تلقائياً وتتقرب لأقرب عدد صحيح (69.5 ← 70).</p>';
+    '<p class="resnote">✔ علامة "إهمال" تعني أن الامتحان ما ينحسب ولا يطلع بالنتيجة. المعدلات تطلع تلقائياً وتتقرب لأقرب عدد صحيح (69.5 ← 70). المادة تختار من القائمة حسب صف الشعبة، والكارت يقرأ نفس الدرجات.</p>';
 }
 function resCell(idx,k,r){
   const ign=!!r.i[k];
   return '<td class="rcell"><input class="ri" inputmode="decimal" data-idx="'+idx+'" data-k="'+k+'" value="'+(r.v[k]==null?'':r.v[k])+'"'+(ign?' disabled':'')+'>'+
     '<label class="rig"><input type="checkbox" class="rg" data-idx="'+idx+'" data-k="'+k+'"'+(ign?' checked':'')+'> إهمال</label></td>';
+}
+
+function rcRender(){
+  const ov=document.getElementById("resov"); if(!ov) return;
+  const R=resStore(); const secs=resSections();
+  const grades=[...new Set(secs.map(x=>gradeOf(x.cls)).filter(Boolean))].sort((a,b)=>a-b);
+  if(!grades.includes(R.rcG)) R.rcG=grades[0]||0;
+  const g=R.rcG;
+  const gsecs=secs.filter(x=>gradeOf(x.cls)===g);
+  const keys=gsecs.map(x=>x.cls+"||"+x.sec);
+  if(!keys.includes(R.rcS)) R.rcS=keys[0]||"";
+  const curSec=gsecs.find(x=>x.cls+"||"+x.sec===R.rcS);
+  const names=curSec? curSec.st : [];
+  if(!names.includes(R.rcT)) R.rcT=names[0]||"";
+  R.rcScope=R.rcScope||"all";
+  ov.querySelector("#rcGrade").innerHTML=grades.map(x=>'<option value="'+x+'"'+(x===g?' selected':'')+'>الصف '+GR_NAME[x]+'</option>').join("")||'<option value="0">لا توجد شعب</option>';
+  ov.querySelector("#rcSec").innerHTML=gsecs.map(x=>{const k=x.cls+"||"+x.sec; return '<option value="'+esc(k)+'"'+(k===R.rcS?' selected':'')+'>'+esc(x.cls)+(x.sec?' - شعبة '+esc(x.sec):'')+'</option>'}).join("");
+  ov.querySelector("#rcStu").innerHTML=names.map(n=>'<option value="'+esc(n)+'"'+(n===R.rcT?' selected':'')+'>'+esc(n)+'</option>').join("");
+  ov.querySelector("#rcScope").value=R.rcScope;
+  ov.querySelector("#rcSec").style.display=R.rcScope==="all"?"none":"";
+  ov.querySelector("#rcStu").style.display=R.rcScope==="stu"?"":"none";
+  ov.querySelector("#rcSchool").value=R.head.school||"";
+  ov.querySelector("#rcYear").value=R.head.year||"";
+  const body=ov.querySelector("#resBody");
+  const t=rcTargets(R,g,R.rcScope,R.rcS,R.rcT);
+  if(!t.length){ body.innerHTML='<p class="resnote">ما في طالبات لهذا الاختيار. استورد الشعب من زر (📋 الشفوي) أولاً.</p>'; return; }
+  const lim=6;
+  const note=t.length>lim? '<p class="resnote">المعاينة تعرض أول '+arN(lim)+' كروت من أصل '+arN(t.length)+'. الطباعة و PDF و Excel تشمل الكل.</p>' : '<p class="resnote">عدد الكروت: '+arN(t.length)+'</p>';
+  body.innerHTML=note+t.slice(0,lim).map(x=>rcCardHTML(R,x.k,x.n,true)).join("");
+}
+
+function rcPrint(){
+  const R=resStore();
+  const t=rcTargets(R,R.rcG,R.rcScope,R.rcS,R.rcT);
+  if(!t.length){ toast("ما في كروت للطباعة"); return; }
+  const w=window.open("","_blank");
+  if(!w){ toast("المتصفح منع النافذة. اسمح بالنوافذ المنبثقة"); return; }
+  const html=t.map(x=>rcCardHTML(R,x.k,x.n,false)).join("");
+  w.document.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كروت الدرجات</title><style>'+RC_CSS+'@page{size:A4 portrait;margin:8mm}body{margin:0;background:#fff}</style></head><body>'+html+'</body></html>');
+  w.document.close();
+  setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },400);
+}
+async function rcPdf(){
+  const R=resStore();
+  const t=rcTargets(R,R.rcG,R.rcScope,R.rcS,R.rcT);
+  if(!t.length){ toast("ما في كروت"); return; }
+  if(typeof html2canvas!=="function"||typeof jsPDF!=="function"){ toast("مكتبة PDF غير محملة"); return; }
+  const tmp=document.createElement("div");
+  tmp.style.cssText="position:fixed;left:-20000px;top:0;width:198mm;background:#fff";
+  tmp.innerHTML=t.map(x=>rcCardHTML(R,x.k,x.n,false)).join("");
+  document.body.appendChild(tmp);
+  toast("جاري تجهيز PDF ("+arN(t.length)+" كارت)...");
+  try{
+    const doc=new jsPDF({unit:"mm",format:"a4",orientation:"portrait",compress:true});
+    const cards=[...tmp.querySelectorAll(".rcard")];
+    for(let i=0;i<cards.length;i++){
+      const c=await html2canvas(cards[i],{scale:2,backgroundColor:"#ffffff",logging:false});
+      let w=190, h=c.height*w/c.width;
+      if(h>277){ h=277; w=c.width*h/c.height; }
+      if(i) doc.addPage();
+      doc.addImage(c.toDataURL("image/jpeg",.92),"JPEG",(210-w)/2,10,w,h);
+    }
+    doc.save("كروت-الدرجات.pdf");
+  }catch(e){ toast("تعذر إنشاء PDF"); }
+  finally{ tmp.remove(); }
+}
+function rcColName(i){ let n=i+1,s=""; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; }
+async function rcXlsx(){
+  const R=resStore(); const g=R.rcG;
+  const t=rcTargets(R,g,R.rcScope,R.rcS,R.rcT);
+  if(!t.length){ toast("ما في بيانات"); return; }
+  if(typeof JSZip!=="function"){ toast("مكتبة الملفات غير محملة"); return; }
+  const subs=rcSubjects(g);
+  const rows=[["الشعبة","اسم الطالبة","الرقم الإلكتروني"].concat(subs,["المجموع الكلي","المعدل العام","النتيجة"])];
+  t.forEach(x=>{
+    const [cls,letter]=x.k.split("||");
+    const row=rcRow(R,x.k,x.n);
+    const info=(R.info[x.k]&&R.info[x.k][x.n])||{};
+    const manual=(R.status[x.k]&&R.status[x.k][x.n])||"";
+    rows.push([(cls+" "+(letter||"")).trim(),x.n,info.id||""].concat(row.items.map(it=>it.fn==null?"":it.fn),[row.cnt?Math.round(row.tot):"",row.avg==null?"":Math.round(row.avg),manual||row.autoSt]));
+  });
+  const sd=rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{
+    const ref=rcColName(ci)+(ri+1);
+    if(v===""||v==null) return "";
+    if(typeof v==="number") return '<c r="'+ref+'"><v>'+v+'</v></c>';
+    return '<c r="'+ref+'" t="inlineStr"><is><t>'+xmlEsc(v)+'</t></is></c>';
+  }).join("")+'</row>').join("");
+  const z=new JSZip();
+  z.file("[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+  z.file("_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  z.file("xl/workbook.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="النتائج" sheetId="1" r:id="rId1"/></sheets></workbook>');
+  z.file("xl/_rels/workbook.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+  z.file("xl/worksheets/sheet1.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sd+'</sheetData></worksheet>');
+  const blob=await z.generateAsync({type:"blob"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="نتائج-الصف-"+(GR_NAME[g]||"")+".xlsx";
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+}
+
+function resSetView(){
+  const ov=document.getElementById("resov"); if(!ov) return;
+  const R=resStore(); const card=R.view==="card";
+  ov.querySelector("#resView").textContent=card?"📋 الجدول":"🪪 الكارت";
+  ov.querySelector("#rcBar").style.display=card?"flex":"none";
+  ov.querySelector("#resSubj").style.display=card?"none":"";
+  ov.querySelector("#resSec").style.display=card?"none":"";
+  if(card) rcRender(); else resRender();
 }
 function openRes(){
   const R=resStore();
@@ -7529,9 +7749,11 @@ function openRes(){
       st.textContent='#resov{position:fixed;inset:0;background:#f4f7fb;z-index:9000;display:flex;flex-direction:column;font-family:inherit}'+
       '#resov .rhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:#1d6b8e;color:#fff}'+
       '#resov .rhead h3{margin:0;font-size:16px;flex:1}'+
-      '#resov select,#resov input.rsub{padding:6px 8px;border-radius:6px;border:1px solid #c9d6e3;font:inherit;background:#fff;min-width:150px}'+
+      '#resov select,#resov input{padding:6px 8px;border-radius:6px;border:1px solid #c9d6e3;font:inherit;background:#fff;min-width:120px}'+
       '#resov .rbtn{background:#fff;color:#1d6b8e;border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer}'+
-      '#resov #resBody{flex:1;overflow:auto;padding:10px}'+
+      '#resov .rcbar{gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#dfeaf5}'+
+      '#resov .rcbar label{font-size:13px}'+
+      '#resov #resBody{flex:1;overflow:auto;padding:10px;background:#f4f7fb}'+
       '#resov .resscroll{overflow:auto;background:#fff;border:1px solid #c9d6e3;border-radius:8px}'+
       '#resov table.restbl{border-collapse:collapse;width:max-content;min-width:100%;font-size:13px}'+
       '#resov .restbl th,#resov .restbl td{border:1px solid #b9c7d6;padding:4px 6px;text-align:center;vertical-align:middle}'+
@@ -7539,7 +7761,7 @@ function openRes(){
       '#resov .restbl .rn{text-align:right;min-width:210px;white-space:nowrap;position:sticky;right:0;background:#fff}'+
       '#resov .restbl thead .rn{background:#e6eef7}'+
       '#resov .rcell{min-width:92px}'+
-      '#resov .ri{width:64px;padding:3px;text-align:center;border:1px solid #c9d6e3;border-radius:4px;font:inherit}'+
+      '#resov .ri{width:64px;padding:3px;text-align:center;border:1px solid #c9d6e3;border-radius:4px;font:inherit;min-width:0}'+
       '#resov .ri:disabled{background:#f0f0f0;color:#999}'+
       '#resov .rig{display:block;font-size:11px;color:#444;margin-top:2px}'+
       '#resov .rc{background:#f7fbf4;min-width:70px;font-weight:600}'+
@@ -7547,17 +7769,44 @@ function openRes(){
       '#resov .resnote{font-size:12px;color:#44556a;margin:10px 4px}';
       document.head.appendChild(st);
     }
+    if(!document.getElementById("rcCss")){
+      const cs=document.createElement("style"); cs.id="rcCss"; cs.textContent=RC_CSS; document.head.appendChild(cs);
+    }
     ov=document.createElement("div"); ov.id="resov";
-    ov.innerHTML='<div class="rhead"><h3>📊 جدول النتائج</h3>'+
-      '<input class="rsub" id="resSubj" placeholder="اسم المادة" value="">'+
+    ov.innerHTML='<div class="rhead"><h3>📊 النتائج</h3>'+
+      '<select id="resSubj"></select>'+
       '<select id="resSec"></select>'+
-      '<button class="rbtn" id="resClose">✕ إغلاق</button></div><div id="resBody"></div>';
+      '<button class="rbtn" id="resView">🪪 الكارت</button>'+
+      '<button class="rbtn" id="resClose">✕ إغلاق</button></div>'+
+      '<div id="rcBar" class="rcbar" style="display:none">'+
+        '<label>الصف <select id="rcGrade"></select></label>'+
+        '<label>النطاق <select id="rcScope"><option value="all">كل الشعب</option><option value="sec">شعبة واحدة</option><option value="stu">طالبة واحدة</option></select></label>'+
+        '<select id="rcSec"></select><select id="rcStu"></select>'+
+        '<input id="rcSchool" placeholder="اسم المدرسة" style="min-width:180px">'+
+        '<input id="rcYear" placeholder="السنة الدراسية" style="min-width:110px">'+
+        '<button class="rbtn" id="rcPrint">🖨️ طباعة</button>'+
+        '<button class="rbtn" id="rcPdf">📄 PDF</button>'+
+        '<button class="rbtn" id="rcXls">📗 Excel</button>'+
+      '</div><div id="resBody"></div>';
     document.body.appendChild(ov);
     ov.addEventListener("change",e=>{
       const R=resStore(); const t=e.target;
-      const subj=(R.subj||"").trim()||"بدون مادة";
       if(t.id==="resSec"){ R.sel=t.value; save(); resRender(); return; }
       if(t.id==="resSubj"){ R.subj=t.value; save(); resRender(); return; }
+      if(t.id==="rcGrade"){ R.rcG=+t.value; R.rcS=""; R.rcT=""; save(); rcRender(); return; }
+      if(t.id==="rcSec"){ R.rcS=t.value; R.rcT=""; save(); rcRender(); return; }
+      if(t.id==="rcScope"){ R.rcScope=t.value; save(); rcRender(); return; }
+      if(t.id==="rcStu"){ R.rcT=t.value; save(); rcRender(); return; }
+      if(t.id==="rcSchool"){ R.head.school=t.value; save(); rcRender(); return; }
+      if(t.id==="rcYear"){ R.head.year=t.value; save(); rcRender(); return; }
+      if(t.dataset.rc){
+        const k=t.dataset.k, n=decodeURIComponent(t.dataset.n||"");
+        R.info[k]=R.info[k]||{}; R.status[k]=R.status[k]||{};
+        if(t.dataset.rc==="id") R.info[k][n]=Object.assign({},R.info[k][n],{id:t.value.trim()});
+        else R.status[k][n]=t.value;
+        save(); rcRender(); return;
+      }
+      const subj=(R.subj||"").trim()||"بدون مادة";
       const sec=R.sel; const name=resSections().find(x=>x.cls+"||"+x.sec===sec)?.st[+t.dataset.idx];
       if(!name||!t.dataset.k) return;
       const r=R.d[subj][sec][name];
@@ -7565,9 +7814,13 @@ function openRes(){
       else { r.v[t.dataset.k]=resDigits(t.value); }
       save(); resRender();
     });
+    ov.querySelector("#resView").onclick=()=>{ const R=resStore(); R.view=R.view==="card"?"sheet":"card"; save(); resSetView(); };
+    ov.querySelector("#rcPrint").onclick=()=>rcPrint();
+    ov.querySelector("#rcPdf").onclick=()=>rcPdf();
+    ov.querySelector("#rcXls").onclick=()=>rcXlsx().catch(()=>toast("تعذر إنشاء ملف Excel"));
     ov.querySelector("#resClose").onclick=()=>ov.remove();
   }
-  resRender();
+  resSetView();
 }
 $("bRes").onclick=openRes;
 
