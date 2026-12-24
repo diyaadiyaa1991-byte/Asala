@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 78</span>
+    <span class="ver" id="ver">الإصدار 79</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7745,7 +7745,7 @@ async function rcXlsx(){
   z.file("xl/workbook.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="النتائج" sheetId="1" r:id="rId1"/></sheets></workbook>');
   z.file("xl/_rels/workbook.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
   z.file("xl/worksheets/sheet1.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+sd+'</sheetData></worksheet>');
-  const blob=await z.generateAsync({type:"blob"});
+  const blob=await z.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob); a.download="نتائج-الصف-"+(GR_NAME[g]||"")+".xlsx";
   document.body.appendChild(a); a.click();
@@ -8040,7 +8040,7 @@ async function resImportGrades(file){
 /* ===== ملفات إكسل للصف والمواد (معادلات تلقائية + استيراد) ===== */
 const XL_HEAD=["الصف","الشعبة","اسم الطالبة","تشرين الأول","تشرين الثاني","كانون الأول","معدل النصف الأول","امتحان نصف السنة","شباط","آذار","نيسان","معدل النصف الثاني","معدل السعي السنوي","الدور الأول","الدور الثاني","الدور الثالث","نتيجة امتحان نهائية","الدرجة النهائية","الحالة"];
 const XL_PER={t1:1,t2:1,k1:1,ns:2,sh:3,ad:3,ni:3,d1:3,d2:3,d3:3};
-function xlNum(x,st){ return (x==null||x==="")?{v:"",s:st}:{v:Number(x),s:st}; }
+function xlNum(x){ return (x==null||x==="")?null:{v:Number(x),s:2}; }
 function xlSubjectRows(R,g,subj){
   const rows=[XL_HEAD.map(h=>({v:h,s:1}))];
   let r=2;
@@ -8050,16 +8050,15 @@ function xlSubjectRows(R,g,subj){
       const m=R.d[subj]&&R.d[subj][k]&&R.d[subj][k][n];
       const v=(m&&m.v)||{};
       const val=f=>v[f];
-      const ist=f=>(R.lock&&R.lock['p'+XL_PER[f]])?2:3;
       rows.push([
         {v:x.cls,s:2},{v:x.sec||"",s:2},{v:n,s:0},
-        xlNum(val("t1"),ist("t1")),xlNum(val("t2"),ist("t2")),xlNum(val("k1"),ist("k1")),
+        xlNum(val("t1")),xlNum(val("t2")),xlNum(val("k1")),
         {f:'IFERROR(AVERAGE(D'+r+':F'+r+'),"")',s:2},
-        xlNum(val("ns"),ist("ns")),
-        xlNum(val("sh"),ist("sh")),xlNum(val("ad"),ist("ad")),xlNum(val("ni"),ist("ni")),
+        xlNum(val("ns")),
+        xlNum(val("sh")),xlNum(val("ad")),xlNum(val("ni")),
         {f:'IFERROR(AVERAGE(I'+r+':K'+r+'),"")',s:2},
         {f:'IFERROR(AVERAGE(G'+r+',L'+r+',H'+r+'),"")',s:2},
-        xlNum(val("d1"),ist("d1")),xlNum(val("d2"),ist("d2")),xlNum(val("d3"),ist("d3")),
+        xlNum(val("d1")),xlNum(val("d2")),xlNum(val("d3")),
         {f:'IF(COUNT(N'+r+':P'+r+')=0,"",MAX(N'+r+':P'+r+'))',s:2},
         {f:'IF(M'+r+'="","",ROUND(IF(Q'+r+'="",M'+r+',(M'+r+'+Q'+r+')/2),0))',s:2},
         {f:'IF(R'+r+'="","",IF(R'+r+'>=50,"ناجحة","راسبة / مكملة"))',s:2}
@@ -8085,24 +8084,14 @@ function xlGeneralRows(R,g){
       row.push({f:'IFERROR(AVERAGE('+rng+'),"")',s:2});
       row.push({f:'COUNTIF('+rng+',"<50")',s:2});
       row.push({f:'IF(COUNT('+rng+')<'+n+',"غير مكتمل",IF(COUNTIF('+rng+',"<50")=0,"ناجحة","مكملة أو راسبة"))',s:2});
-      row.push({v:"",s:3});
+      row.push({v:"",s:2});
       rows.push(row); r++;
     });
   });
   return rows;
 }
 function xlWidths(n){ return [10,8,24].concat(Array(n).fill(14),[14,14,14,16,18]); }
-function xlPwHash(pw){
-  const c=[...pw].map(x=>x.charCodeAt(0)); let h=0;
-  for(let i=c.length-1;i>=0;i--){ h=((h>>14)&1)|((h<<1)&0x7FFF); h^=c[i]; }
-  h^=c.length; h^=0xCE4B;
-  return h.toString(16).toUpperCase().padStart(4,"0");
-}
-function xlAskPw(){
-  const pw=window.prompt("كلمة سر لحماية الملف (المدرس يكتب بالخانات الصفراء بس). اتركها فاضية إذا ما تبي حماية:","");
-  return pw&&pw.trim()? pw.trim() : "";
-}
-async function xlSave(sheets,fname,pw){
+async function xlSave(sheets,fname){
   // sheets: [{name, rows, widths}]
   JSZip.defaults.createFolders=false;
   const z=new JSZip();
@@ -8115,7 +8104,7 @@ async function xlSave(sheets,fname,pw){
   z.file("xl/_rels/workbook.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
     sheets.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+
     '<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
-  z.file("xl/styles.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet '+ns+'><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1D6B8E"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFB9C7D6"/></left><right style="thin"><color rgb="FFB9C7D6"/></right><top style="thin"><color rgb="FFB9C7D6"/></top><bottom style="thin"><color rgb="FFB9C7D6"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyProtection="1" applyAlignment="1"><alignment horizontal="center"/><protection locked="0"/></xf></cellXfs></styleSheet>');
+  z.file("xl/styles.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet '+ns+'><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1D6B8E"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFB9C7D6"/></left><right style="thin"><color rgb="FFB9C7D6"/></right><top style="thin"><color rgb="FFB9C7D6"/></top><bottom style="thin"><color rgb="FFB9C7D6"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs></styleSheet>');
   sheets.forEach((sh,i)=>{
     const cols=(sh.widths||[]).map((w,j)=>'<col min="'+(j+1)+'" max="'+(j+1)+'" width="'+w+'" customWidth="1"/>').join("");
     const maxC=Math.max(1,...sh.rows.map(r=>r.length));
@@ -8127,9 +8116,9 @@ async function xlSave(sheets,fname,pw){
       if(c.v==="" || c.v==null) return '<c r="'+ref+'" s="'+st+'"/>';
       return '<c r="'+ref+'" s="'+st+'" t="inlineStr"><is><t>'+xmlEsc(c.v)+'</t></is></c>';
     }).join("")+'</row>').join("");
-    z.file("xl/worksheets/sheet"+(i+1)+".xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet '+ns+'><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+(cols?'<cols>'+cols+'</cols>':'')+'<sheetData>'+sd+'</sheetData>'+(pw?'<sheetProtection sheet="1" objects="1" scenarios="1" formatColumns="0" formatRows="0" autoFilter="0" password="'+xlPwHash(pw)+'"/>':'')+'<autoFilter ref="A1:'+rcColName(maxC-1)+sh.rows.length+'"/></worksheet>');
+    z.file("xl/worksheets/sheet"+(i+1)+".xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet '+ns+'><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+(cols?'<cols>'+cols+'</cols>':'')+'<sheetData>'+sd+'</sheetData><autoFilter ref="A1:'+rcColName(maxC-1)+sh.rows.length+'"/></worksheet>');
   });
-  const blob=await z.generateAsync({type:"blob"});
+  const blob=await z.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob); a.download=fname;
   document.body.appendChild(a); a.click();
@@ -8139,14 +8128,14 @@ function xlExportSubject(){
   const R=resStore(); const g=R.rcG; const subj=document.getElementById("xlSubj").value;
   const rows=xlSubjectRows(R,g,subj);
   if(rows.length<2){ toast("ما في شعب لهذا الصف"); return; }
-  xlSave([{name:subj,rows:rows,widths:xlWidths(0).slice(0,19)}],"مادة-"+subj+"-"+(GR_NAME[g]||"")+".xlsx",xlAskPw());
+  xlSave([{name:subj,rows:rows,widths:xlWidths(0).slice(0,19)}],"مادة-"+subj+"-"+(GR_NAME[g]||"")+".xlsx");
 }
 function xlExportGrade(){
   const R=resStore(); const g=R.rcG; const subs=rcSubjects(g);
   const sheets=subs.map(sj=>({name:sj,rows:xlSubjectRows(R,g,sj),widths:xlWidths(0).slice(0,19)}));
   sheets.push({name:"النتيجة العامة",rows:xlGeneralRows(R,g),widths:xlWidths(subs.length)});
   if(sheets[0].rows.length<2){ toast("ما في شعب لهذا الصف"); return; }
-  xlSave(sheets,"نتائج-الصف-"+(GR_NAME[g]||"")+".xlsx",xlAskPw());
+  xlSave(sheets,"نتائج-الصف-"+(GR_NAME[g]||"")+".xlsx");
 }
 async function xlImport(file){
   const R=resStore(); const g=R.rcG; const subs=rcSubjects(g);
