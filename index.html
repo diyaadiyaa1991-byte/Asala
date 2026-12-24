@@ -683,6 +683,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="g" id="bMic">🎤 إملاء صوتي</button>
     <button class="g" id="bCmds" title="كل أوامر الصوت والرموز">📋 أوامر الصوت</button>
     <button class="g" id="bOral" title="سجل الامتحان الشفوي">📋 الشفوي</button>
+    <button class="g" id="bRes" title="جدول النتائج">📊 النتائج</button>
     <button class="g" id="bMinutes" title="محضر تصحيح وتدقيق الدفاتر">📝 محضر الامتحانات</button>
     <button class="g" id="bSC" title="سجل السيطرة الامتحانية">📑 سجل السيطرة</button>
     <button class="g" id="bTT" title="جدول المدرسة الأسبوعي">📅 جدول المدرسة</button>
@@ -700,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 71</span>
+    <span class="ver" id="ver">الإصدار 72</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7455,6 +7456,121 @@ $("vhelp").onclick=vHelpSheet;
 $("bCmds").onclick=vHelpSheet;
 $("bQuran").onclick=openQuran;
 $("bOral").onclick=openOral;
+
+/* ===== جدول النتائج (EMIS) ===== */
+const RES_IN=[["t1","تشرين الأول"],["t2","تشرين الثاني"],["k1","كانون الأول"],["ns","امتحان نصف السنة"],["sh","شباط"],["ad","آذار"],["ni","نيسان"],["d1","امتحان الدور الأول"],["d2","امتحان الدور الثاني"],["d3","امتحان الدور الثالث"]];
+function resDigits(v){ const t=String(v==null?"":v).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g,".").replace(/,/g,".").trim(); const n=parseFloat(t); return isNaN(n)?null:n; }
+function resStore(){ data.res=data.res||{subj:"",sel:"",d:{}}; return data.res; }
+function resCalc(v,i){
+  const ok=k=>v[k]!=null && !i[k];
+  const avgOf=ks=>{const a=ks.filter(ok).map(k=>v[k]); return a.length? a.reduce((x,y)=>x+y,0)/a.length : null};
+  const h1=avgOf(["t1","t2","k1"]), h2=avgOf(["sh","ad","ni"]);
+  const parts=[h1,h2,ok("ns")?v.ns:null].filter(x=>x!=null);
+  const an=parts.length? parts.reduce((x,y)=>x+y,0)/parts.length : null;
+  const fa=["d1","d2","d3"].filter(ok).map(k=>v[k]);
+  const fr=fa.length? Math.max(...fa) : null;
+  const fn=an==null? null : (fr==null? an : (an+fr)/2);
+  return {h1,h2,an,fr,fn};
+}
+function resR(x){ return x==null? "" : String(Math.round(x)).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]); }
+function resSections(){ return orData().secs||[]; }
+function resRender(){
+  const ov=document.getElementById("resov"); if(!ov) return;
+  const R=resStore(); const secs=resSections();
+  const sel=R.sel && secs.find(x=>x.cls+"||"+x.sec===R.sel) ? R.sel : (secs[0]? secs[0].cls+"||"+secs[0].sec : "");
+  R.sel=sel;
+  const subj=(R.subj||"").trim()||"بدون مادة";
+  const cur=secs.find(x=>x.cls+"||"+x.sec===sel);
+  const body=ov.querySelector("#resBody");
+  const opts=secs.map(x=>{const k=x.cls+"||"+x.sec; return '<option value="'+esc(k)+'"'+(k===sel?' selected':'')+'>'+esc(x.cls)+(x.sec?' - شعبة '+esc(x.sec):'')+'</option>'}).join("");
+  ov.querySelector("#resSec").innerHTML=opts;
+  ov.querySelector("#resSubj").value=R.subj||"";
+  if(!cur){ body.innerHTML='<p class="resnote">ما في شعب بعد. روح لزر (📋 الشفوي) واستورد الشعب أولاً، وبعدين ارجع هنا.</p>'; return; }
+  const sub=(R.d[subj]=R.d[subj]||{}); const sc=(sub[sel]=sub[sel]||{});
+  let rows="";
+  cur.st.forEach((name,idx)=>{
+    const r=(sc[name]=sc[name]||{v:{},i:{}});
+    const c=resCalc(r.v,r.i);
+    let cells='<td class="rn">'+esc(name)+'</td>';
+    RES_IN.slice(0,3).forEach(([k])=>{ cells+=resCell(idx,k,r); });
+    cells+='<td class="rc">'+resR(c.h1)+'</td>';
+    cells+=resCell(idx,"ns",r);
+    ["sh","ad","ni"].forEach(k=>{ cells+=resCell(idx,k,r); });
+    cells+='<td class="rc">'+resR(c.h2)+'</td><td class="rc rb">'+resR(c.an)+'</td>';
+    ["d1","d2","d3"].forEach(k=>{ cells+=resCell(idx,k,r); });
+    cells+='<td class="rc">'+resR(c.fr)+'</td><td class="rc rb">'+resR(c.fn)+'</td>';
+    rows+='<tr>'+cells+'</tr>';
+  });
+  body.innerHTML='<div class="resscroll"><table class="restbl"><thead><tr>'+
+    '<th class="rn">اسم الطالبة</th>'+
+    '<th colspan="3">النصف الأول: الأشهر</th><th>معدل النصف الأول</th>'+
+    '<th>امتحان نصف السنة</th>'+
+    '<th colspan="3">النصف الثاني: الأشهر</th><th>معدل النصف الثاني</th>'+
+    '<th>معدل السعي السنوي</th>'+
+    '<th colspan="3">امتحان الأدوار</th><th>نتيجة امتحان نهائية</th><th>الدرجة النهائية</th>'+
+    '</tr><tr><th class="rn"></th>'+
+    RES_IN.slice(0,3).map(x=>'<th>'+x[1]+'</th>').join('')+'<th></th><th></th>'+
+    '<th>شباط</th><th>آذار</th><th>نيسان</th><th></th><th></th>'+
+    '<th>الدور الأول</th><th>الدور الثاني</th><th>الدور الثالث</th><th></th><th></th>'+
+    '</tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="resnote">✔ علامة "إهمال" تعني أن الامتحان ما ينحسب ولا يطلع بالنتيجة. المعدلات تطلع تلقائياً وتتقرب لأقرب عدد صحيح (69.5 ← 70).</p>';
+}
+function resCell(idx,k,r){
+  const ign=!!r.i[k];
+  return '<td class="rcell"><input class="ri" inputmode="decimal" data-idx="'+idx+'" data-k="'+k+'" value="'+(r.v[k]==null?'':r.v[k])+'"'+(ign?' disabled':'')+'>'+
+    '<label class="rig"><input type="checkbox" class="rg" data-idx="'+idx+'" data-k="'+k+'"'+(ign?' checked':'')+'> إهمال</label></td>';
+}
+function openRes(){
+  const R=resStore();
+  let ov=document.getElementById("resov");
+  if(!ov){
+    if(!document.getElementById("resCss")){
+      const st=document.createElement("style"); st.id="resCss";
+      st.textContent='#resov{position:fixed;inset:0;background:#f4f7fb;z-index:9000;display:flex;flex-direction:column;font-family:inherit}'+
+      '#resov .rhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:#1d6b8e;color:#fff}'+
+      '#resov .rhead h3{margin:0;font-size:16px;flex:1}'+
+      '#resov select,#resov input.rsub{padding:6px 8px;border-radius:6px;border:1px solid #c9d6e3;font:inherit;background:#fff;min-width:150px}'+
+      '#resov .rbtn{background:#fff;color:#1d6b8e;border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer}'+
+      '#resov #resBody{flex:1;overflow:auto;padding:10px}'+
+      '#resov .resscroll{overflow:auto;background:#fff;border:1px solid #c9d6e3;border-radius:8px}'+
+      '#resov table.restbl{border-collapse:collapse;width:max-content;min-width:100%;font-size:13px}'+
+      '#resov .restbl th,#resov .restbl td{border:1px solid #b9c7d6;padding:4px 6px;text-align:center;vertical-align:middle}'+
+      '#resov .restbl thead th{background:#e6eef7;font-weight:700}'+
+      '#resov .restbl .rn{text-align:right;min-width:210px;white-space:nowrap;position:sticky;right:0;background:#fff}'+
+      '#resov .restbl thead .rn{background:#e6eef7}'+
+      '#resov .rcell{min-width:92px}'+
+      '#resov .ri{width:64px;padding:3px;text-align:center;border:1px solid #c9d6e3;border-radius:4px;font:inherit}'+
+      '#resov .ri:disabled{background:#f0f0f0;color:#999}'+
+      '#resov .rig{display:block;font-size:11px;color:#444;margin-top:2px}'+
+      '#resov .rc{background:#f7fbf4;min-width:70px;font-weight:600}'+
+      '#resov .rb{background:#eaf5e0;font-weight:800;color:#1d5c10}'+
+      '#resov .resnote{font-size:12px;color:#44556a;margin:10px 4px}';
+      document.head.appendChild(st);
+    }
+    ov=document.createElement("div"); ov.id="resov";
+    ov.innerHTML='<div class="rhead"><h3>📊 جدول النتائج</h3>'+
+      '<input class="rsub" id="resSubj" placeholder="اسم المادة" value="">'+
+      '<select id="resSec"></select>'+
+      '<button class="rbtn" id="resClose">✕ إغلاق</button></div><div id="resBody"></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener("change",e=>{
+      const R=resStore(); const t=e.target;
+      const subj=(R.subj||"").trim()||"بدون مادة";
+      if(t.id==="resSec"){ R.sel=t.value; save(); resRender(); return; }
+      if(t.id==="resSubj"){ R.subj=t.value; save(); resRender(); return; }
+      const sec=R.sel; const name=resSections().find(x=>x.cls+"||"+x.sec===sec)?.st[+t.dataset.idx];
+      if(!name||!t.dataset.k) return;
+      const r=R.d[subj][sec][name];
+      if(t.classList.contains("rg")){ r.i[t.dataset.k]=t.checked; }
+      else { r.v[t.dataset.k]=resDigits(t.value); }
+      save(); resRender();
+    });
+    ov.querySelector("#resClose").onclick=()=>ov.remove();
+  }
+  resRender();
+}
+$("bRes").onclick=openRes;
+
 $("vtk").addEventListener("mousedown",e=>e.preventDefault());
 $("vtk").onclick=()=>{tkMode=!tkMode;tkPrevLetter=false;$("vtk").classList.toggle("on",tkMode);if(tkMode&&vEqMode){vEqMode=false;$("vmode").classList.remove("on")}
   $("vlive").textContent=tkMode?"وضع التشكيل: احچي الكلمة وبعدها حركتها، مثل «كتب فتحة»، أو تهجّى «كاف فتحة تاء فتحة باء فتحة»":"رجعت الكتابة العادية"};
