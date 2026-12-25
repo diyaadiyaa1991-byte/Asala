@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 85</span>
+    <span class="ver" id="ver">الإصدار 86</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7613,9 +7613,12 @@ function rcCardHTML(R,k,n,edit){
     '</div>';
 }
 
+function stuLabel_(cls,sec,n){ return n+" - "+cls+(sec?" / "+sec:""); }
 function resRender(){
   const ov=document.getElementById("resov"); if(!ov) return;
   const R=resStore(); const secs=resSections();
+  const dl=ov.querySelector("#stuDL");
+  if(dl) dl.innerHTML=secs.flatMap(x=>x.st.map(n=>'<option value="'+esc(stuLabel_(x.cls,x.sec,n))+'"></option>')).join("");
   const sel=R.sel && secs.find(x=>x.cls+"||"+x.sec===R.sel) ? R.sel : (secs[0]? secs[0].cls+"||"+secs[0].sec : "");
   R.sel=sel;
   const cur=secs.find(x=>x.cls+"||"+x.sec===sel);
@@ -7889,6 +7892,8 @@ function openRes(){
     }
     ov=document.createElement("div"); ov.id="resov";
     ov.innerHTML='<div class="rhead"><h3>📊 النتائج</h3>'+
+      '<input id="stuQ" list="stuDL" placeholder="🔍 ابحث عن طالبة" style="min-width:170px">'+
+      '<datalist id="stuDL"></datalist>'+
       '<select id="resSubj"></select>'+
       '<select id="resSec"></select>'+
       '<button class="rbtn" id="resView">🪪 الكارت</button>'+
@@ -7939,6 +7944,15 @@ function openRes(){
     ov.addEventListener("change",e=>{
       const R=resStore(); const t=e.target;
       if(t.id==="lblSel"){ R.lbl=t.value; save(); resSetView(); return; }
+      if(t.id==="stuQ"){
+        const q=t.value.trim(); t.value="";
+        let hit=null;
+        resSections().forEach(x=>x.st.forEach(n=>{ if(!hit && stuLabel_(x.cls,x.sec,n)===q) hit={x:x,n:n}; }));
+        if(!hit){ toast("ما لقيت هذي الطالبة"); return; }
+        const k=hit.x.cls+"||"+hit.x.sec;
+        R.sel=k; R.rcG=gradeOf(hit.x.cls); R.rcS=k; R.rcT=hit.n; R.rcScope="stu";
+        save(); resSetView(); return;
+      }
       if(t.id==="resSec"){ R.sel=t.value; save(); resRender(); return; }
       if(t.id==="resSubj"){ R.subj=t.value; save(); resRender(); return; }
       if(t.id==="rcGrade"){ R.rcG=+t.value; R.rcS=""; R.rcT=""; save(); resSetView(); return; }
