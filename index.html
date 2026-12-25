@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 86</span>
+    <span class="ver" id="ver">الإصدار 87</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7613,12 +7613,15 @@ function rcCardHTML(R,k,n,edit){
     '</div>';
 }
 
+// تطبيع للبحث: يشيل التشكيل، ويوحّد الهمزات والتاء المربوطة والألف المقصورة
+function nrm_(s){
+  return String(s||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/\s+/g," ").trim().toLowerCase();
+}
 function stuLabel_(cls,sec,n){ return n+" - "+cls+(sec?" / "+sec:""); }
 function resRender(){
   const ov=document.getElementById("resov"); if(!ov) return;
   const R=resStore(); const secs=resSections();
-  const dl=ov.querySelector("#stuDL");
-  if(dl) dl.innerHTML=secs.flatMap(x=>x.st.map(n=>'<option value="'+esc(stuLabel_(x.cls,x.sec,n))+'"></option>')).join("");
+
   const sel=R.sel && secs.find(x=>x.cls+"||"+x.sec===R.sel) ? R.sel : (secs[0]? secs[0].cls+"||"+secs[0].sec : "");
   R.sel=sel;
   const cur=secs.find(x=>x.cls+"||"+x.sec===sel);
@@ -7892,8 +7895,8 @@ function openRes(){
     }
     ov=document.createElement("div"); ov.id="resov";
     ov.innerHTML='<div class="rhead"><h3>📊 النتائج</h3>'+
-      '<input id="stuQ" list="stuDL" placeholder="🔍 ابحث عن طالبة" style="min-width:170px">'+
-      '<datalist id="stuDL"></datalist>'+
+      '<span style="position:relative;display:inline-block"><input id="stuQ" placeholder="🔍 ابحث بالاسم (أي جزء منه)" autocomplete="off" style="min-width:220px">'+
+      '<div id="stuRes" style="display:none;position:absolute;top:100%;right:0;z-index:50;background:#fff;color:#000;border:1px solid #1d6b8e;border-radius:6px;min-width:280px;max-height:260px;overflow:auto;box-shadow:0 4px 12px rgba(0,0,0,.2)"></div></span>'+
       '<select id="resSubj"></select>'+
       '<select id="resSec"></select>'+
       '<button class="rbtn" id="resView">🪪 الكارت</button>'+
@@ -7944,15 +7947,7 @@ function openRes(){
     ov.addEventListener("change",e=>{
       const R=resStore(); const t=e.target;
       if(t.id==="lblSel"){ R.lbl=t.value; save(); resSetView(); return; }
-      if(t.id==="stuQ"){
-        const q=t.value.trim(); t.value="";
-        let hit=null;
-        resSections().forEach(x=>x.st.forEach(n=>{ if(!hit && stuLabel_(x.cls,x.sec,n)===q) hit={x:x,n:n}; }));
-        if(!hit){ toast("ما لقيت هذي الطالبة"); return; }
-        const k=hit.x.cls+"||"+hit.x.sec;
-        R.sel=k; R.rcG=gradeOf(hit.x.cls); R.rcS=k; R.rcT=hit.n; R.rcScope="stu";
-        save(); resSetView(); return;
-      }
+
       if(t.id==="resSec"){ R.sel=t.value; save(); resRender(); return; }
       if(t.id==="resSubj"){ R.subj=t.value; save(); resRender(); return; }
       if(t.id==="rcGrade"){ R.rcG=+t.value; R.rcS=""; R.rcT=""; save(); resSetView(); return; }
@@ -8009,6 +8004,32 @@ function openRes(){
     ov.querySelector("#impXlsG").onclick=()=>ov.querySelector("#impXlsGF").click();
     ov.querySelector("#impPh").onclick=()=>ov.querySelector("#impPhF").click();
     ov.querySelector("#waAll").onclick=()=>rcWaQueue();
+    const stuQ=ov.querySelector("#stuQ"), stuRes=ov.querySelector("#stuRes");
+    const stuMatch_=q=>{
+      const toks=nrm_(q).split(" ").filter(Boolean); if(!toks.length) return [];
+      const out=[];
+      resSections().forEach(x=>{ const k=x.cls+"||"+x.sec; x.st.forEach(n=>{
+        const hay=nrm_(n+" "+x.cls+" "+(x.sec||""));
+        if(toks.every(t=>hay.indexOf(t)>=0)) out.push({k:k,n:n,cls:x.cls,sec:x.sec});
+      }); });
+      return out;
+    };
+    const stuOpen_=h=>{
+      const R=resStore(); R.sel=h.k; R.rcG=gradeOf(h.cls); R.rcS=h.k; R.rcT=h.n; R.rcScope="stu";
+      stuQ.value=""; stuRes.style.display="none"; save(); resSetView();
+    };
+    stuQ.addEventListener("input",()=>{
+      if(!stuQ.value.trim()){ stuRes.style.display="none"; return; }
+      const m=stuMatch_(stuQ.value); stuRes._m=m;
+      stuRes.innerHTML= m.length ? m.slice(0,30).map((h,i)=>'<div data-si="'+i+'" style="padding:6px 10px;cursor:pointer;border-bottom:1px solid #eee;font-size:13px">'+esc(h.n)+' <span style="color:#666">— '+esc(h.cls)+(h.sec?' / '+esc(h.sec):'')+'</span></div>').join("")
+        : '<div style="padding:6px 10px;font-size:13px;color:#666">ما في نتيجة</div>';
+      stuRes.style.display="block";
+    });
+    stuQ.addEventListener("keydown",e=>{
+      if(e.key==="Enter"){ e.preventDefault(); const m=stuMatch_(stuQ.value); if(m.length) stuOpen_(m[0]); else toast("ما لقيت هذي الطالبة"); }
+      if(e.key==="Escape") stuRes.style.display="none";
+    });
+    stuRes.addEventListener("click",e=>{ const d=e.target.closest("[data-si]"); if(d&&stuRes._m) stuOpen_(stuRes._m[+d.dataset.si]); });
     ov.addEventListener("click",e=>{
       const R=resStore();
       if(e.target.id==="tplSave"){ if(R.tpl){ tpDownload(tpOut(R.tpl),"درجات-"+R.tpl.cur+"-فترة"+R.tpl.period+".json"); } }
