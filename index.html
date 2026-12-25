@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 88</span>
+    <span class="ver" id="ver">الإصدار 89</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -8348,8 +8348,11 @@ async function xlImport(file){
   const names=await xlsxSheetNames(file);
   let n=0, miss=0, locked=0, sheetsUsed=[];
   for(const sn of names){
-    if(!subs.includes(sn)) continue;
-    sheetsUsed.push(sn);
+    if(sn.indexOf("النتيجة")===0) continue;             // ورقة النتيجة العامة ما تنستورد
+    const pm=sn.match(/^ص\s*\d\s*-\s*(.+)$/);       // ملف كل الصفوف: "ص1 - التربية الإسلامية"
+    const subj=pm? pm[1].trim() : sn;
+    if(!pm && !subs.includes(sn)) continue;
+    sheetsUsed.push(subj);
     const cells=await xlsxCells(file,sn);
     const byRow={}; cells.forEach(c=>{ (byRow[c.row]=byRow[c.row]||{})[c.col]=c.text; });
     const colMap={};
@@ -8357,11 +8360,12 @@ async function xlImport(file){
     Object.keys(byRow).map(Number).filter(r=>r>1).sort((a,b)=>a-b).forEach(r=>{
       const row=byRow[r]; const cls=(row.A||"").trim(), sec=(row.B||"").trim();
       const sObj=resSections().find(x=>x.cls===cls&&(x.sec||"")===sec);
-      const nm=sObj&&sObj.st.find(q=>resNorm(q)===resNorm(row.C||""));
+      if(!sObj) return;                                   // شعبة ما بالقائمة (صف ثاني مثلاً): نتجاهلها بصمت
+      const nm=sObj.st.find(q=>resNorm(q)===resNorm(row.C||""));
       if(!nm){ if(row.C) miss++; return; }
       const k=cls+"||"+sec;
-      R.d[sn]=R.d[sn]||{}; R.d[sn][k]=R.d[sn][k]||{};
-      const cur=R.d[sn][k][nm]=R.d[sn][k][nm]||{v:{},i:{}};
+      R.d[subj]=R.d[subj]||{}; R.d[subj][k]=R.d[subj][k]||{};
+      const cur=R.d[subj][k][nm]=R.d[subj][k][nm]||{v:{},i:{}};
       Object.entries(colMap).forEach(([col,f])=>{
         const t=row[col];
         if(t===undefined||t==="") return;
@@ -8379,7 +8383,8 @@ async function xlImportMany(files){
   for(const f of files){
     const r=await xlImport(f);
     if(!r.sheetsUsed.length){ tot.none.push(f.name); continue; }
-    tot.n+=r.n; tot.miss+=r.miss; tot.locked+=r.locked; tot.subs.push(...r.sheetsUsed);
+    tot.n+=r.n; tot.miss+=r.miss; tot.locked+=r.locked;
+    r.sheetsUsed.forEach(x=>{ if(!tot.subs.includes(x)) tot.subs.push(x); });
   }
   resSetView();
   let msg="تم استيراد "+tot.n+" سطر من "+tot.subs.length+" مادة";
