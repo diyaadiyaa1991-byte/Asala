@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 82</span>
+    <span class="ver" id="ver">الإصدار 83</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7597,6 +7597,8 @@ function rcCardHTML(R,k,n,edit){
   else if(passHalf) msg=F? "عمل رائع! نجحتِ بامتحان نصف السنة، استمري بالاجتهاد وستحققين النجاح النهائي." : "عمل رائع! نجحت بامتحان نصف السنة، استمر بالاجتهاد وستحقق النجاح النهائي.";
   else msg=F? "لا تيأسي، الفرصة ما زالت أمامك. كل خطوة تعب تقرّبك من النجاح، ثابري وراجعي دروسك وستصلين بإذن الله." : "لا تيأس، الفرصة ما زالت أمامك. كل خطوة تعب تقرّبك من النجاح، ثابر وراجع دروسك وستصل بإذن الله.";
   const idHTML=edit? '<input data-rc="id" data-k="'+esc(k)+'" data-n="'+encodeURIComponent(n)+'" value="'+esc(info.id||"")+'" placeholder="الرقم الإلكتروني">' : '<b>'+esc(info.id||"—")+'</b>';
+  const dk=' data-k="'+esc(k)+'" data-n="'+encodeURIComponent(n)+'"';
+  const phHTML=edit? '<span class="rc-wa" style="margin-inline-start:8px"><input data-rc="ph"'+dk+' value="'+esc(info.ph||"")+'" placeholder="رقم ولي الأمر" inputmode="tel" style="width:140px"> <button class="rbtn" data-wa="1"'+dk+'>📱 واتساب</button></span>' : '';
   const stSel=edit? '<select data-rc="st" data-k="'+esc(k)+'" data-n="'+encodeURIComponent(n)+'">'+['','ناجحة','مكملة','راسبة'].map(o=>'<option value="'+o+'"'+(o===manual?' selected':'')+'>'+(o||'تلقائي')+'</option>').join('')+'</select>' : '';
   return '<div class="rcard" dir="rtl">'+
     '<div class="rc-top"><div>'+esc(H.min)+'</div><div class="rc-school">'+esc(H.school)+'</div><div>السنة الدراسية '+esc(H.year)+'</div></div>'+
@@ -7606,7 +7608,7 @@ function rcCardHTML(R,k,n,edit){
     '<div class="rc-sum"><span>المجموع الكلي: <b>'+(row.cnt?arN(Math.round(row.tot)):"—")+'</b></span><span>المعدل العام: <b>'+dv(row.avg)+'</b></span><span>المواد المكتملة: <b>'+arN(row.cnt)+' / '+arN(row.items.length)+'</b></span><span>الترتيب في الشعبة: <b>'+rank+'</b></span></div>'+
     '<div class="rc-fail">رسوب بالفصل الأول: '+arN(row.f1)+' مادة · بنصف السنة: '+arN(row.f2)+' · بنهاية السنة: '+arN(row.fe)+'</div>'+
     '<div class="rc-msg">'+msg+'</div>'+
-    '<div class="rc-res">النتيجة: <b>'+esc(st)+'</b> '+stSel+'</div>'+
+    '<div class="rc-res">النتيجة: <b>'+esc(st)+'</b> '+stSel+phHTML+'</div>'+
     '<div class="rc-note">ملاحظة إدارة المدرسة: ..............................................................</div>'+
     '</div>';
 }
@@ -7680,6 +7682,8 @@ function rcRender(){
   ov.querySelector("#rcStu").style.display=R.rcScope==="stu"?"":"none";
   ov.querySelector("#rcSchool").value=R.head.school||"";
   ov.querySelector("#rcYear").value=R.head.year||"";
+  ov.querySelector("#rcOri").value=R.rcOri==="landscape"?"landscape":"portrait";
+  ov.querySelector("#rcPer").value=R.rcPer===2?"2":"1";
   ov.querySelector("#rcCols").innerHTML=RC_COLS.map(c=>'<label><input type="checkbox" data-col="'+c[0]+'"'+(rcColOn(R,g,c[0])?' checked':'')+'> '+c[1]+'</label>').join("");
   const body=ov.querySelector("#resBody");
   const t=rcTargets(R,g,R.rcScope,R.rcS,R.rcT);
@@ -7689,14 +7693,39 @@ function rcRender(){
   body.innerHTML=note+t.slice(0,lim).map(x=>rcCardHTML(R,x.k,x.n,true)).join("");
 }
 
+function rcWhatsApp(n,k){
+  const R=resStore();
+  const info=(R.info[k]&&R.info[k][n])||{};
+  let ph=String(info.ph||"").replace(/[^0-9]/g,"");
+  if(!ph){ toast("اكتب رقم ولي الأمر أولاً"); return; }
+  if(ph.indexOf("00")===0) ph=ph.slice(2);
+  else if(ph.charAt(0)==="0") ph="964"+ph.slice(1);
+  const parts=k.split("||"), cls=parts[0], letter=parts[1];
+  const row=rcRow(R,k,n);
+  const st=((R.status[k]&&R.status[k][n])||"")||row.autoSt;
+  const H=R.head;
+  const lines=row.items.map(x=>"• "+x.s+": "+(x.fn==null?"—":arN(Math.round(x.fn))));
+  const txt=["نتيجة "+(R.lbl||"الطالبة")+": "+n, H.school+" - "+H.year, "الصف: "+cls+(letter?" - الشعبة "+letter:"")].concat([""],lines,["",
+    "المعدل العام: "+(row.avg==null?"—":arN(Math.round(row.avg))),
+    "النتيجة: "+st]).join("\n");
+  window.open("https://wa.me/"+ph+"?text="+encodeURIComponent(txt),"_blank");
+}
 function rcPrint(){
   const R=resStore();
   const t=rcTargets(R,R.rcG,R.rcScope,R.rcS,R.rcT);
   if(!t.length){ toast("ما في كروت للطباعة"); return; }
   const w=window.open("","_blank");
   if(!w){ toast("المتصفح منع النافذة. اسمح بالنوافذ المنبثقة"); return; }
-  const html=t.map(x=>rcCardHTML(R,x.k,x.n,false)).join("");
-  w.document.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كروت الدرجات</title><style>'+RC_CSS+'@page{size:A4 portrait;margin:8mm}body{margin:0;background:#fff}</style></head><body>'+html+'</body></html>');
+  const land=R.rcOri==="landscape";
+  const per=R.rcPer===2?2:1;
+  const cards=t.map(x=>rcCardHTML(R,x.k,x.n,false));
+  let html="";
+  for(let i=0;i<cards.length;i+=per) html+='<div class="rc-page">'+cards.slice(i,i+per).join("")+'</div>';
+  const extra='@page{size:A4 '+(land?"landscape":"portrait")+';margin:6mm}body{margin:0;background:#fff}'+
+    '.rc-page{height:'+(land?"186mm":"284mm")+';display:flex;flex-direction:column;gap:4mm;box-sizing:border-box;page-break-after:always;break-after:page;overflow:hidden}'+
+    '.rc-page:last-child{page-break-after:auto;break-after:auto}'+
+    '.rc-page .rcard{width:100%;max-width:none;margin:0;flex:1 1 0;min-height:0;box-sizing:border-box;overflow:hidden;page-break-after:auto;break-after:auto}';
+  w.document.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كروت الدرجات</title><style>'+RC_CSS+extra+'</style></head><body>'+html+'</body></html>');
   w.document.close();
   setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },400);
 }
@@ -7849,6 +7878,8 @@ function openRes(){
         '<div id="rcCols" style="display:flex;gap:4px 10px;flex-wrap:wrap;width:100%;font-size:12px"></div>'+
         '<input id="rcSchool" placeholder="اسم المدرسة" style="min-width:180px">'+
         '<input id="rcYear" placeholder="السنة الدراسية" style="min-width:110px">'+
+        '<select id="rcOri" title="اتجاه الورقة"><option value="portrait">عمودي A4</option><option value="landscape">أفقي A4</option></select>'+
+        '<select id="rcPer" title="عدد النتائج بالورقة"><option value="1">نتيجة بالورقة</option><option value="2">نتيجتين بالورقة</option></select>'+
         '<button class="rbtn" id="rcPrint">🖨️ طباعة</button>'+
         '<button class="rbtn" id="rcPdf">📄 PDF</button>'+
         '<button class="rbtn" id="rcXls">📗 Excel</button>'+
@@ -7872,12 +7903,15 @@ function openRes(){
       if(t.id==="rcSec"){ R.rcS=t.value; R.rcT=""; save(); rcRender(); return; }
       if(t.id==="rcScope"){ R.rcScope=t.value; save(); rcRender(); return; }
       if(t.id==="rcStu"){ R.rcT=t.value; save(); rcRender(); return; }
+      if(t.id==="rcOri"){ R.rcOri=t.value; save(); return; }
+      if(t.id==="rcPer"){ R.rcPer=+t.value; save(); return; }
       if(t.id==="rcSchool"){ R.head.school=t.value; save(); rcRender(); return; }
       if(t.id==="rcYear"){ R.head.year=t.value; save(); rcRender(); return; }
       if(t.dataset.rc){
         const k=t.dataset.k, n=decodeURIComponent(t.dataset.n||"");
         R.info[k]=R.info[k]||{}; R.status[k]=R.status[k]||{};
         if(t.dataset.rc==="id") R.info[k][n]=Object.assign({},R.info[k][n],{id:t.value.trim()});
+        else if(t.dataset.rc==="ph") R.info[k][n]=Object.assign({},R.info[k][n],{ph:t.value.trim()});
         else R.status[k][n]=t.value;
         save(); rcRender(); return;
       }
@@ -7892,6 +7926,7 @@ function openRes(){
     ov.querySelector("#resView").onclick=()=>{ const R=resStore(); R.view=R.view==="card"?"sheet":"card"; save(); resSetView(); };
     ov.querySelector("#rcPrint").onclick=()=>rcPrint();
     ov.querySelector("#rcPdf").onclick=()=>rcPdf();
+    ov.addEventListener("click",e=>{ const b=e.target.closest("[data-wa]"); if(b) rcWhatsApp(decodeURIComponent(b.dataset.n||""), b.dataset.k); });
     ov.querySelector("#rcXls").onclick=()=>rcXlsx().catch(()=>toast("تعذر إنشاء ملف Excel"));
     ov.querySelector("#resTch").onclick=()=>{ const R=resStore(); R.view=R.view==="teacher"?"sheet":"teacher"; save(); resSetView(); };
     ov.querySelector("#tplExport").onclick=()=>{
