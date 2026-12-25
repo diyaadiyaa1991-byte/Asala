@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 81</span>
+    <span class="ver" id="ver">الإصدار 82</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7828,7 +7828,7 @@ function openRes(){
         '<button class="rbtn" id="xlMat">📗 ملف إكسل للمادة</button>'+
         '<button class="rbtn" id="xlAll">📗 ملف إكسل لكل مواد الصف</button>'+
         '<button class="rbtn" id="xlImp">📥 استيراد ملف إكسل</button>'+
-        '<input type="file" id="xlImpF" accept=".xlsx" style="display:none">'+
+        '<input type="file" id="xlImpF" accept=".xlsx" multiple style="display:none">'+
         '<button class="rbtn" id="impXlsN">👥 أسماء من إكسل</button>'+
         '<button class="rbtn" id="impXlsG">📥 درجات من إكسل</button>'+
         '<input type="file" id="impXlsNF" accept=".xlsx" style="display:none">'+
@@ -7866,7 +7866,7 @@ function openRes(){
       if(t.dataset.tp){ tpCell(t); return; }
       if(t.dataset.col){ R.cols=R.cols||{}; R.cols[R.rcG]=R.cols[R.rcG]||{}; R.cols[R.rcG][t.dataset.col]=t.checked; save(); rcRender(); return; }
       if(t.id==="impXlsGF"){ const f=t.files[0]; t.value=""; if(f) resImportGrades(f).catch(()=>toast("تعذر قراءة ملف الإكسل")); return; }
-      if(t.id==="xlImpF"){ const f=t.files[0]; t.value=""; if(f) xlImport(f).catch(()=>toast("تعذر قراءة ملف الإكسل")); return; }
+      if(t.id==="xlImpF"){ const fs=[...t.files]; t.value=""; if(fs.length) xlImportMany(fs).catch(()=>toast("تعذر قراءة ملفات الإكسل")); return; }
       if(t.id==="impXlsNF"){ const f=t.files[0]; t.value=""; if(f) resImportNames(f).catch(()=>toast("تعذر قراءة ملف الأسماء")); return; }
       if(t.id==="tpSubjSel"){ R.tpl.cur=t.value; save(); tpRender(); return; }
       if(t.id==="rcSec"){ R.rcS=t.value; R.rcT=""; save(); rcRender(); return; }
@@ -8186,9 +8186,23 @@ async function xlImport(file){
       n++;
     });
   }
-  save(); resSetView();
-  if(!sheetsUsed.length){ toast("ما لقيت ورقة باسم مادة من مواد هذا الصف"); return; }
-  toast("تم استيراد "+n+" سطر من: "+sheetsUsed.join("، ")+(miss?" (ما طابق "+miss+" اسم)":"")+(locked?" (تخطى "+locked+" خانة لفترة مقفلة)":""));
+  save();
+  return {n:n,miss:miss,locked:locked,sheetsUsed:sheetsUsed};
+}
+async function xlImportMany(files){
+  let tot={n:0,miss:0,locked:0,subs:[],none:[]};
+  for(const f of files){
+    const r=await xlImport(f);
+    if(!r.sheetsUsed.length){ tot.none.push(f.name); continue; }
+    tot.n+=r.n; tot.miss+=r.miss; tot.locked+=r.locked; tot.subs.push(...r.sheetsUsed);
+  }
+  resSetView();
+  let msg="تم استيراد "+tot.n+" سطر من "+tot.subs.length+" مادة";
+  if(tot.subs.length) msg+=": "+tot.subs.join("، ");
+  if(tot.miss) msg+=" (ما طابق "+tot.miss+" اسم)";
+  if(tot.locked) msg+=" (تخطى "+tot.locked+" خانة لفترة مقفلة)";
+  if(tot.none.length) msg+=" — ملفات ما فيها مادة من هذا الصف: "+tot.none.join("، ");
+  toast(msg);
 }
 /* ===== تعديل مواد الصف ===== */
 function subjRow(name,orig){
