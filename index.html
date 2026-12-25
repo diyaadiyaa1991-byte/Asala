@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 94</span>
+    <span class="ver" id="ver">الإصدار 95</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -8397,7 +8397,7 @@ function opTrim_(R){
   while(R.ops.length>1 && JSON.stringify(R.ops).length>1500000) R.ops.pop();
 }
 async function xlImport(file,op){
-  const R=opStore_(); const g=R.rcG; const subs=rcSubjects(g);
+  const R=opStore_(); const subs=rcSubjects(0);   // كل المواد لكل الصفوف، ما يتأثر بالصف المختار
   const O=orData();
   const names=await xlsxSheetNames(file);
   let n=0, locked=0, added=0, secsAdded=0, sheetsUsed=[]; const seen=new Set();
