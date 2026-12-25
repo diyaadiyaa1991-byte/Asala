@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 87</span>
+    <span class="ver" id="ver">الإصدار 88</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7912,6 +7912,7 @@ function openRes(){
         '<label>المادة <select id="xlSubj"></select></label>'+
         '<button class="rbtn" id="xlMat">📗 ملف إكسل للمادة</button>'+
         '<button class="rbtn" id="xlAll">📗 ملف إكسل لكل مواد الصف</button>'+
+        '<button class="rbtn" id="xlAllG">📗 ملف واحد لكل الصفوف</button>'+
         '<button class="rbtn" id="xlImp">📥 استيراد ملف إكسل</button>'+
         '<input type="file" id="xlImpF" accept=".xlsx" multiple style="display:none">'+
         '<button class="rbtn" id="impXlsN">👥 أسماء من إكسل</button>'+
@@ -8000,6 +8001,7 @@ function openRes(){
     ov.querySelector("#impXlsN").onclick=()=>ov.querySelector("#impXlsNF").click();
     ov.querySelector("#xlMat").onclick=()=>xlExportSubject();
     ov.querySelector("#xlAll").onclick=()=>xlExportGrade();
+    ov.querySelector("#xlAllG").onclick=()=>xlExportAll();
     ov.querySelector("#xlImp").onclick=()=>ov.querySelector("#xlImpF").click();
     ov.querySelector("#impXlsG").onclick=()=>ov.querySelector("#impXlsGF").click();
     ov.querySelector("#impPh").onclick=()=>ov.querySelector("#impPhF").click();
@@ -8317,6 +8319,29 @@ function xlExportGrade(){
   sheets.push({name:"النتيجة العامة",rows:xlGeneralRows(R,g),widths:xlWidths(subs.length)});
   if(sheets[0].rows.length<2){ toast("ما في شعب لهذا الصف"); return; }
   xlSave(sheets,"نتائج-الصف-"+(GR_NAME[g]||"")+".xlsx");
+}
+// كل الصفوف والمواد بملف إكسل واحد: ورقة لكل مادة (ص1 - اسم المادة) + ورقة النتيجة العامة لكل صف
+function xlAllSheets(){
+  const R=resStore();
+  const grades=[...new Set(resSections().map(x=>gradeOf(x.cls)).filter(Boolean))].sort((a,b)=>a-b);
+  const sheets=[];
+  const short=t=>String(t).slice(0,31);
+  grades.forEach(g=>{
+    const subs=rcSubjects(g);
+    subs.forEach(sj=>{
+      const rows=xlSubjectRows(R,g,sj);
+      if(rows.length<2) return;
+      sheets.push({name:short("ص"+g+" - "+sj),rows:rows,widths:xlWidths(0).slice(0,19),protect:true});
+    });
+    const gen=xlGeneralRows(R,g);
+    if(gen.length>=2) sheets.push({name:short("النتيجة العامة - ص"+g),rows:gen,widths:xlWidths(subs.length)});
+  });
+  return sheets;
+}
+function xlExportAll(){
+  const sheets=xlAllSheets();
+  if(!sheets.length){ toast("ما في شعب ولا طالبات للتصدير"); return; }
+  xlSave(sheets,"نتائج-كل-الصفوف.xlsx");
 }
 async function xlImport(file){
   const R=resStore(); const g=R.rcG; const subs=rcSubjects(g);
