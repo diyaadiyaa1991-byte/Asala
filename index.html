@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 90</span>
+    <span class="ver" id="ver">الإصدار 91</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7888,6 +7888,19 @@ function openRes(){
       '#resov .ri:disabled{background:#f0f0f0;color:#999}'+
       '#resov .rig{display:block;font-size:11px;color:#444;margin-top:2px}'+
       '#resov .rc-in{width:60px;padding:2px;text-align:center;min-width:0}'+
+      '#resov #toolsBtn{display:none}'+
+      '@media (max-width:700px){'+
+        '#resov #toolsBtn{display:inline-block}'+
+        '#resov .rhead{padding:8px;gap:6px}'+
+        '#resov .rhead h3{font-size:14px;min-width:0}'+
+        '#resov #stuQ{min-width:0;width:100%;max-width:none}'+
+        '#resov .rhead > span{flex:1 1 100%}'+
+        '#resov #resSubj,#resov #resSec,#resov select,#resov input{min-width:0}'+
+        '#resov #admBar,#resov #rcBar{flex-wrap:wrap;max-height:48vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px}'+
+        '#resov.tools-hidden #admBar,#resov.tools-hidden #rcBar{display:none!important}'+
+        '#resov #resBody{padding:6px}'+
+        '#resov .rbtn{padding:6px 9px;font-size:13px}'+
+      '}'+
       '#resov .rc{background:#f7fbf4;min-width:70px;font-weight:600}'+
       '#resov .rb{background:#eaf5e0;font-weight:800;color:#1d5c10}'+
       '#resov .resnote{font-size:12px;color:#44556a;margin:10px 4px}';
@@ -7900,6 +7913,7 @@ function openRes(){
     ov.innerHTML='<div class="rhead"><h3>📊 النتائج</h3>'+
       '<span style="position:relative;display:inline-block"><input id="stuQ" placeholder="🔍 ابحث بالاسم (أي جزء منه)" autocomplete="off" style="min-width:220px">'+
       '<div id="stuRes" style="display:none;position:absolute;top:100%;right:0;z-index:50;background:#fff;color:#000;border:1px solid #1d6b8e;border-radius:6px;min-width:280px;max-height:260px;overflow:auto;box-shadow:0 4px 12px rgba(0,0,0,.2)"></div></span>'+
+      '<button class="rbtn" id="toolsBtn">⚙️ الأدوات</button>'+
       '<select id="resSubj"></select>'+
       '<select id="resSec"></select>'+
       '<button class="rbtn" id="resView">🪪 الكارت</button>'+
@@ -7950,6 +7964,8 @@ function openRes(){
         '<button class="rbtn" id="rcXls">📗 Excel</button>'+
       '</div><div id="resBody"></div>';
     document.body.appendChild(ov);
+    ov.classList.add("tools-hidden");
+    ov.querySelector("#toolsBtn").onclick=()=>ov.classList.toggle("tools-hidden");
     ov.addEventListener("change",e=>{
       const R=resStore(); const t=e.target;
       if(t.id==="lblSel"){ R.lbl=t.value; save(); resSetView(); return; }
