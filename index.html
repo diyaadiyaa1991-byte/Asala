@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 91</span>
+    <span class="ver" id="ver">الإصدار 92</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -8445,7 +8445,10 @@ async function xlImportMany(files){
   if(changed){ R.ops.unshift(op); opTrim_(R); }
   save(); resSetView();
   if(!changed){ toast(tot.none.length? "ملفات ما فيها مادة من هذا الصف: "+tot.none.join("، ") : "ما انسجلت أي درجة ولا اسم"); return; }
-  let msg="تم استرداد "+tot.n+" سطر من "+tot.subs.length+" مادة";
+  const gr=op.cells.filter(c=>c.q!=null).length;
+  if(!gr){ toast("ما في أي درجة بالملف، كل الخانات فاضية. انقرأت "+tot.n+" طالبة والأسماء انضافت بس · للتراجع افتح 🕘 السجل"); return; }
+  const stuN=new Set(op.cells.filter(c=>c.q!=null).map(c=>c.k+"|"+c.n)).size;
+  let msg="تم استرداد "+gr+" درجة لـ "+stuN+" طالبة من "+tot.subs.length+" مادة";
   if(tot.added) msg+=" · أُضيف "+tot.added+" اسم جديد";
   if(tot.secs) msg+=" · شعب جديدة: "+tot.secs;
   if(tot.locked) msg+=" · تخطى "+tot.locked+" خانة لفترة مقفلة";
