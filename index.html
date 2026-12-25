@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 92</span>
+    <span class="ver" id="ver">الإصدار 93</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -8400,7 +8400,7 @@ async function xlImport(file,op){
   const R=opStore_(); const g=R.rcG; const subs=rcSubjects(g);
   const O=orData();
   const names=await xlsxSheetNames(file);
-  let n=0, locked=0, added=0, secsAdded=0, sheetsUsed=[];
+  let n=0, locked=0, added=0, secsAdded=0, sheetsUsed=[]; const seen=new Set();
   for(const sn of names){
     if(sn.indexOf("النتيجة")===0) continue;             // ورقة النتيجة العامة ما تنستورد
     const pm=sn.match(/^ص\s*\d\s*-\s*(.+)$/);       // ملف كل الصفوف: "ص1 - التربية الإسلامية"
@@ -8418,6 +8418,7 @@ async function xlImport(file,op){
       let sObj=O.secs.find(x=>x.cls===cls&&(x.sec||"")===sec);
       if(!sObj){ sObj={cls:cls,sec:sec,n:0,st:[]}; O.secs.push(sObj); op.secs.push(cls+"||"+sec); secsAdded++; }
       const k=cls+"||"+sec;
+      seen.add(k+"|"+resNorm(nameRaw));
       let nm=sObj.st.find(q=>resNorm(q)===resNorm(nameRaw));
       if(!nm){ nm=nameRaw; sObj.st.push(nm); sObj.n=sObj.st.length; op.stu.push([k,nm]); added++; }
       Object.entries(colMap).forEach(([col,f])=>{
@@ -8429,16 +8430,16 @@ async function xlImport(file,op){
       n++;
     });
   }
-  return {n:n,locked:locked,added:added,secsAdded:secsAdded,sheetsUsed:sheetsUsed};
+  return {n:n,locked:locked,added:added,secsAdded:secsAdded,sheetsUsed:sheetsUsed,seen:[...seen]};
 }
 async function xlImportMany(files){
   const R=opStore_();
   const op={id:opId_(),t:Date.now(),type:"import",label:files.map(f=>f.name).join("، "),cells:[],stu:[],secs:[]};
-  const tot={n:0,locked:0,added:0,secs:0,subs:[],none:[]};
+  const tot={n:0,locked:0,added:0,secs:0,subs:[],none:[]}; const seenAll=new Set();
   for(const f of files){
     const r=await xlImport(f,op);
     if(!r.sheetsUsed.length){ tot.none.push(f.name); continue; }
-    tot.n+=r.n; tot.locked+=r.locked; tot.added+=r.added; tot.secs+=r.secsAdded;
+    tot.n+=r.n; tot.locked+=r.locked; tot.added+=r.added; tot.secs+=r.secsAdded; r.seen.forEach(x=>seenAll.add(x));
     r.sheetsUsed.forEach(x=>{ if(!tot.subs.includes(x)) tot.subs.push(x); });
   }
   const changed=op.cells.length||op.stu.length||op.secs.length;
@@ -8453,6 +8454,8 @@ async function xlImportMany(files){
   if(tot.secs) msg+=" · شعب جديدة: "+tot.secs;
   if(tot.locked) msg+=" · تخطى "+tot.locked+" خانة لفترة مقفلة";
   if(tot.none.length) msg+=" · ملفات بلا مواد: "+tot.none.join("، ");
+  const totalStu=seenAll.size;
+  if(totalStu && stuN<totalStu) msg="⚠️ الملف فيه درجات لـ "+stuN+" طالبة بس من "+totalStu+" طالبة. "+msg;
   toast(msg+" · للتراجع افتح 🕘 السجل");
 }
 // تراجع عن عملية: يرجع الخانات اللي ما تغيرت بعد العملية، ويشيل الأسماء والشعب المضافة إذا صارت فاضية
