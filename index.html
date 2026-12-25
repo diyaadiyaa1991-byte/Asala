@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 83</span>
+    <span class="ver" id="ver">الإصدار 84</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7880,6 +7880,8 @@ function openRes(){
         '<input id="rcYear" placeholder="السنة الدراسية" style="min-width:110px">'+
         '<select id="rcOri" title="اتجاه الورقة"><option value="portrait">عمودي A4</option><option value="landscape">أفقي A4</option></select>'+
         '<select id="rcPer" title="عدد النتائج بالورقة"><option value="1">نتيجة بالورقة</option><option value="2">نتيجتين بالورقة</option></select>'+
+        '<button class="rbtn" id="impPh">📱 أرقام الأولياء من إكسل</button>'+
+        '<input type="file" id="impPhF" accept=".xlsx" style="display:none">'+
         '<button class="rbtn" id="rcPrint">🖨️ طباعة</button>'+
         '<button class="rbtn" id="rcPdf">📄 PDF</button>'+
         '<button class="rbtn" id="rcXls">📗 Excel</button>'+
@@ -7896,6 +7898,7 @@ function openRes(){
       if(t.id==="tplFile"){ const f=t.files[0]; if(!f) return; f.text().then(x=>{ try{ const obj=JSON.parse(x); if(obj.kind!=="emis-teacher"||obj.v!==2) throw 0; R.tpl=obj; save(); tpRender(); }catch(e){ toast("هذا مو ملف قالب صحيح"); } }); return; }
       if(t.dataset.tp){ tpCell(t); return; }
       if(t.dataset.col){ R.cols=R.cols||{}; R.cols[R.rcG]=R.cols[R.rcG]||{}; R.cols[R.rcG][t.dataset.col]=t.checked; save(); rcRender(); return; }
+      if(t.id==="impPhF"){ const f=t.files[0]; t.value=""; if(f) resImportPhones(f).catch(()=>toast("تعذر قراءة ملف الإكسل")); return; }
       if(t.id==="impXlsGF"){ const f=t.files[0]; t.value=""; if(f) resImportGrades(f).catch(()=>toast("تعذر قراءة ملف الإكسل")); return; }
       if(t.id==="xlImpF"){ const fs=[...t.files]; t.value=""; if(fs.length) xlImportMany(fs).catch(()=>toast("تعذر قراءة ملفات الإكسل")); return; }
       if(t.id==="impXlsNF"){ const f=t.files[0]; t.value=""; if(f) resImportNames(f).catch(()=>toast("تعذر قراءة ملف الأسماء")); return; }
@@ -7941,6 +7944,7 @@ function openRes(){
     ov.querySelector("#xlAll").onclick=()=>xlExportGrade();
     ov.querySelector("#xlImp").onclick=()=>ov.querySelector("#xlImpF").click();
     ov.querySelector("#impXlsG").onclick=()=>ov.querySelector("#impXlsGF").click();
+    ov.querySelector("#impPh").onclick=()=>ov.querySelector("#impPhF").click();
     ov.addEventListener("click",e=>{
       const R=resStore();
       if(e.target.id==="tplSave"){ if(R.tpl){ tpDownload(tpOut(R.tpl),"درجات-"+R.tpl.cur+"-فترة"+R.tpl.period+".json"); } }
@@ -8091,6 +8095,42 @@ async function resImportGrades(file){
   });
   save(); resSetView();
   toast("تم استيراد درجات "+n+" طالبة لمادة "+subj+(miss?" (ما طابقت "+miss+" اسم)":""));
+}
+// يستورد أرقام أولياء الأمور من ملف إكسل: عمود الاسم + عمود الرقم، ويطابق الاسم
+async function resImportPhones(file){
+  const R=resStore();
+  const cells=await xlsxCells(file);
+  const byRow={}; cells.forEach(c=>{ (byRow[c.row]=byRow[c.row]||{})[c.col]=c.text; });
+  const rowsN=Object.keys(byRow).map(Number).sort((a,b)=>a-b);
+  let hRow=null, nameCol=null, phCol=null;
+  for(const r of rowsN){
+    for(const col in byRow[r]){
+      const h=resNorm(byRow[r][col]);
+      if(nameCol==null && /اسم/.test(h)) nameCol=col;
+      if(phCol==null && /ولي|هاتف|جوال|موبايل|تلفون|واتس|رقم الهاتف/.test(h)) phCol=col;
+    }
+    if(nameCol!=null && phCol!=null){ hRow=r; break; }
+  }
+  if(hRow==null){ toast("ما لقيت عمود الاسم وعمود رقم ولي الأمر بالملف"); return; }
+  // كل الطالبات بكل الشعب، مع تفضيل الشعبة الحالية إذا الاسم مكرر
+  const cur=R.sel;
+  const idx=new Map();
+  resSections().forEach(x=>{ const k=x.cls+"||"+x.sec; x.st.forEach(n=>{ const q=resNorm(n); if(!idx.has(q)) idx.set(q,[]); idx.get(q).push([k,n]); }); });
+  let n=0, miss=0;
+  rowsN.filter(r=>r>hRow).forEach(r=>{
+    const nm=resNorm(byRow[r][nameCol]||"");
+    const ph=String(byRow[r][phCol]||"").replace(/[^0-9+]/g,"");
+    if(!nm) return;
+    const hits=idx.get(nm);
+    if(!hits){ miss++; return; }
+    const hit=hits.find(h=>h[0]===cur)||hits[0];
+    if(!ph) return;
+    R.info[hit[0]]=R.info[hit[0]]||{};
+    R.info[hit[0]][hit[1]]=Object.assign({},R.info[hit[0]][hit[1]],{ph:ph});
+    n++;
+  });
+  save(); rcRender();
+  toast("تم استيراد أرقام "+n+" ولي أمر"+(miss?" (ما طابقت "+miss+" اسم)":""));
 }
 /* ===== ملفات إكسل للصف والمواد (معادلات تلقائية + استيراد) ===== */
 const XL_HEAD=["الصف","الشعبة","اسم الطالبة","تشرين الأول","تشرين الثاني","كانون الأول","معدل النصف الأول","امتحان نصف السنة","شباط","آذار","نيسان","معدل النصف الثاني","معدل السعي السنوي","الدور الأول","الدور الثاني","الدور الثالث","نتيجة امتحان نهائية","الدرجة النهائية","الحالة"];
