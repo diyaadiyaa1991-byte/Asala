@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 84</span>
+    <span class="ver" id="ver">الإصدار 85</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7693,11 +7693,10 @@ function rcRender(){
   body.innerHTML=note+t.slice(0,lim).map(x=>rcCardHTML(R,x.k,x.n,true)).join("");
 }
 
-function rcWhatsApp(n,k){
-  const R=resStore();
+function rcWaBuild(R,n,k){
   const info=(R.info[k]&&R.info[k][n])||{};
   let ph=String(info.ph||"").replace(/[^0-9]/g,"");
-  if(!ph){ toast("اكتب رقم ولي الأمر أولاً"); return; }
+  if(!ph) return null;
   if(ph.indexOf("00")===0) ph=ph.slice(2);
   else if(ph.charAt(0)==="0") ph="964"+ph.slice(1);
   const parts=k.split("||"), cls=parts[0], letter=parts[1];
@@ -7708,7 +7707,56 @@ function rcWhatsApp(n,k){
   const txt=["نتيجة "+(R.lbl||"الطالبة")+": "+n, H.school+" - "+H.year, "الصف: "+cls+(letter?" - الشعبة "+letter:"")].concat([""],lines,["",
     "المعدل العام: "+(row.avg==null?"—":arN(Math.round(row.avg))),
     "النتيجة: "+st]).join("\n");
-  window.open("https://wa.me/"+ph+"?text="+encodeURIComponent(txt),"_blank");
+  return {ph:ph, txt:txt};
+}
+function rcWhatsApp(n,k){
+  const m=rcWaBuild(resStore(),n,k);
+  if(!m){ toast("اكتب رقم ولي الأمر أولاً"); return; }
+  window.open("https://wa.me/"+m.ph+"?text="+encodeURIComponent(m.txt),"_blank");
+}
+// طابور الإرسال: كل ضغطة تفتح رسالة طالبة وحدة، وتنتقل للي بعدها
+let WAQ=null;
+function rcWaQueue(){
+  const R=resStore();
+  const t=rcTargets(R,R.rcG,R.rcScope,R.rcS,R.rcT);
+  const list=[]; let skipped=0;
+  t.forEach(x=>{ const m=rcWaBuild(R,x.n,x.k); if(m) list.push({n:x.n,m:m}); else skipped++; });
+  if(!list.length){ toast("ما في أرقام لهذا الاختيار. استورد أرقام الأولياء أولاً"); return; }
+  WAQ={list:list,i:0,skipped:skipped,sent:0};
+  let ov=document.getElementById("waQ");
+  if(!ov){
+    ov=document.createElement("div"); ov.id="waQ";
+    ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px";
+    ov.addEventListener("click",e=>{
+      if(e.target===ov){ ov.style.display="none"; return; }
+      const a=e.target.getAttribute("data-a"); if(!a||!WAQ) return;
+      if(a==="close"){ ov.style.display="none"; return; }
+      if(a==="send"&&WAQ.i<WAQ.list.length){ const it=WAQ.list[WAQ.i]; window.open("https://wa.me/"+it.m.ph+"?text="+encodeURIComponent(it.m.txt),"_blank"); WAQ.i++; WAQ.sent++; }
+      if(a==="skip"&&WAQ.i<WAQ.list.length){ WAQ.i++; }
+      waQRender();
+    });
+    document.body.appendChild(ov);
+  }
+  ov.style.display="flex";
+  waQRender();
+}
+function waQRender(){
+  const ov=document.getElementById("waQ"); if(!ov||!WAQ) return;
+  const Q=WAQ, box='background:#fff;color:#000;padding:18px;border-radius:12px;max-width:440px;width:100%;direction:rtl;text-align:right;font-family:inherit';
+  const btn='padding:9px 14px;border-radius:8px;border:1px solid #1d6b8e;background:#fff;color:#1d6b8e;cursor:pointer;font-size:14px;margin:4px';
+  if(Q.i>=Q.list.length){
+    ov.innerHTML='<div style="'+box+';text-align:center"><h3 style="margin:6px 0">تم الانتهاء ✅</h3><p>فُتحت '+arN(Q.sent)+' رسالة'+(Q.skipped?'، وما عندها رقم: '+arN(Q.skipped):'')+'</p><button data-a="close" style="'+btn+'">إغلاق</button></div>';
+    return;
+  }
+  const it=Q.list[Q.i];
+  ov.innerHTML='<div style="'+box+'">'+
+    '<div style="font-size:13px;color:#555">رسالة '+arN(Q.i+1)+' من '+arN(Q.list.length)+'</div>'+
+    '<h3 style="margin:6px 0">'+esc(it.n)+'</h3>'+
+    '<pre style="white-space:pre-wrap;background:#f3f8ef;padding:10px;border-radius:8px;font-size:13px;max-height:45vh;overflow:auto;margin:8px 0">'+esc(it.m.txt)+'</pre>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start">'+
+    '<button data-a="send" style="'+btn.replace('#fff;color:#1d6b8e','#1d6b8e;color:#fff;border-color:#1d6b8e')+'">📱 فتح الواتساب وإرسال</button>'+
+    '<button data-a="skip" style="'+btn+'">تخطي</button>'+
+    '<button data-a="close" style="'+btn+'">إغلاق</button></div></div>';
 }
 function rcPrint(){
   const R=resStore();
@@ -7881,6 +7929,7 @@ function openRes(){
         '<select id="rcOri" title="اتجاه الورقة"><option value="portrait">عمودي A4</option><option value="landscape">أفقي A4</option></select>'+
         '<select id="rcPer" title="عدد النتائج بالورقة"><option value="1">نتيجة بالورقة</option><option value="2">نتيجتين بالورقة</option></select>'+
         '<button class="rbtn" id="impPh">📱 أرقام الأولياء من إكسل</button>'+
+        '<button class="rbtn" id="waAll">📤 إرسال بالتتابع</button>'+
         '<input type="file" id="impPhF" accept=".xlsx" style="display:none">'+
         '<button class="rbtn" id="rcPrint">🖨️ طباعة</button>'+
         '<button class="rbtn" id="rcPdf">📄 PDF</button>'+
@@ -7945,6 +7994,7 @@ function openRes(){
     ov.querySelector("#xlImp").onclick=()=>ov.querySelector("#xlImpF").click();
     ov.querySelector("#impXlsG").onclick=()=>ov.querySelector("#impXlsGF").click();
     ov.querySelector("#impPh").onclick=()=>ov.querySelector("#impPhF").click();
+    ov.querySelector("#waAll").onclick=()=>rcWaQueue();
     ov.addEventListener("click",e=>{
       const R=resStore();
       if(e.target.id==="tplSave"){ if(R.tpl){ tpDownload(tpOut(R.tpl),"درجات-"+R.tpl.cur+"-فترة"+R.tpl.period+".json"); } }
