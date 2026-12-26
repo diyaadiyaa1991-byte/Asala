@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 96</span>
+    <span class="ver" id="ver">الإصدار 97</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7933,6 +7933,7 @@ function openRes(){
         '<button class="rbtn" id="xlImp">🔄 استرداد من إكسل</button>'+
         '<button class="rbtn" id="xlErase">🧹 مسح المستورد</button>'+
         '<button class="rbtn" id="xlLog">🕘 السجل</button>'+
+        '<button class="rbtn" id="xlWipe" style="border:1px solid #b00000;color:#b00000">🗑 مسح الكل</button>'+
         '<input type="file" id="xlImpF" accept=".xlsx" multiple style="display:none">'+
         '<button class="rbtn" id="impXlsN">👥 أسماء من إكسل</button>'+
         '<button class="rbtn" id="impXlsG">📥 درجات من إكسل</button>'+
@@ -8032,6 +8033,7 @@ function openRes(){
     ov.querySelector("#xlImp").onclick=()=>ov.querySelector("#xlImpF").click();
     ov.querySelector("#xlErase").onclick=()=>opEraseImports();
     ov.querySelector("#xlLog").onclick=()=>opPanelOpen();
+    ov.querySelector("#xlWipe").onclick=()=>resWipe();
     ov.querySelector("#impXlsG").onclick=()=>ov.querySelector("#impXlsGF").click();
     ov.querySelector("#impPh").onclick=()=>ov.querySelector("#impPhF").click();
     ov.querySelector("#waAll").onclick=()=>rcWaQueue();
@@ -8467,6 +8469,14 @@ async function xlImportMany(files){
 // تراجع عن عملية: يرجع الخانات اللي ما تغيرت بعد العملية، ويشيل الأسماء والشعب المضافة إذا صارت فاضية
 function opUndo_(id){
   const R=opStore_(); const op=R.ops.find(o=>o.id===id); if(!op||op.undone) return;
+  if(op.type==="wipe"){
+    if(!op.snap) return toast("هذا المسح ما ينرجع من السجل (حجم البيانات كبير). استخدم ملف النسخة الاحتياطية");
+    const cp=x=>JSON.parse(JSON.stringify(x));
+    R.d=cp(op.snap.d); R.info=cp(op.snap.info); R.status=cp(op.snap.status); orData().secs=cp(op.snap.secs);
+    op.undone=true; op.undoneAt=Date.now();
+    save(); resSetView(); opPanelRender();
+    return toast("تم رجوع كل الدرجات والأسماء والأرقام");
+  }
   let done=0, skip=0;
   op.cells.slice().reverse().forEach(c=>{
     if(opCur_(R,c)!==c.q){ skip++; return; }
@@ -8505,6 +8515,25 @@ function opErase_(ops,label){
   R.ops.unshift(erase); opTrim_(R); save(); resSetView(); opPanelRender();
   toast("تم مسح "+n+" درجة · للرجوع افتح 🕘 السجل واضغط تراجع");
 }
+// مسح كل الدرجات والأسماء والأرقام: ينزل نسخة احتياطية أول، وتقدر ترجع من السجل إذا الحجم سمح
+function resWipe(){
+  const R=opStore_();
+  if(!Object.keys(R.d).length && !resSections().length) return toast("ما في شي للمسح");
+  if(!confirm("مسح كل الدرجات والأسماء والأرقام؟\n\n• راح ينزل ملف نسخة احتياطية أول.\n• أسماء الشعب تنمسح أيضاً من الامتحان الشفوي (نفس القائمة).\n• الرجوع متوفر من 🕘 السجل إذا حجم البيانات مناسب، وإلا من ملف النسخة.")) return;
+  const stamp=new Date().toISOString().slice(0,10);
+  const blob=new Blob([JSON.stringify({res:R,oral:orData()})],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="نسخة-قبل-المسح-"+stamp+".json";
+  document.body.append(a); a.click(); setTimeout(()=>a.remove(),500);
+  const cp=x=>JSON.parse(JSON.stringify(x));
+  const snap={d:cp(R.d),info:cp(R.info),status:cp(R.status),secs:cp(resSections())};
+  const big=JSON.stringify(snap).length>1000000;
+  R.ops.unshift({id:opId_(),t:Date.now(),type:"wipe",label:"مسح كل الدرجات والأسماء والأرقام",cells:[],stu:[],secs:[],snap:big?null:snap});
+  opTrim_(R);
+  R.d={}; R.info={}; R.status={}; orData().secs=[];
+  R.rcT=null; R.rcS=null; R.rcScope=null;
+  save(); resSetView(); opPanelRender();
+  toast("تم مسح الكل. الحين استرد الملف الجديد"+(big?" · الرجوع من ملف النسخة فقط":" · للرجوع افتح 🕘 السجل"));
+}
 function opEraseImports(){
   const R=opStore_();
   opErase_(R.ops.filter(o=>o.type==="import"&&!o.undone),"مسح كل الدرجات المستوردة");
@@ -8518,7 +8547,7 @@ function opPanelRender(){
   const R=opStore_();
   const fmt=t=>{ try{ return new Date(t).toLocaleString("ar-IQ",{timeZone:"Asia/Baghdad",dateStyle:"short",timeStyle:"short"}); }catch(e){ return new Date(t).toLocaleString(); } };
   const rows=R.ops.map(op=>{
-    const kind=op.type==="import"? "🔄 استرداد" : "🧹 مسح";
+    const kind=op.type==="import"? "🔄 استرداد" : op.type==="wipe"? "🗑 مسح الكل" : "🧹 مسح";
     const info=[op.cells.length+" خانة درجات", op.stu.length? op.stu.length+" اسم مضاف":"", op.secs.length? op.secs.length+" شعبة مضافة":""].filter(Boolean).join(" · ");
     const btns=op.undone? "" :
       '<button class="rbtn" data-op-undo="'+op.id+'" style="border:1px solid #1d6b8e;color:#1d6b8e;background:#fff">↩ تراجع</button>'+
