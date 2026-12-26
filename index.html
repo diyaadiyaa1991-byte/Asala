@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 97</span>
+    <span class="ver" id="ver">الإصدار 98</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7520,7 +7520,8 @@ function resCalc(v,i){
   return {h1,h2,an,fr,fn};
 }
 function resR(x){ return x==null? "" : arN(Math.round(x)); }
-function resSections(){ return orData().secs||[]; }
+// قائمة الشعب والأسماء بالنتائج، منفصلة عن الامتحان الشفوي (تنسخ مرة وحدة من الشفوي أول مرة)
+function resSections(){ const R=resStore(); if(!R.secs) R.secs=JSON.parse(JSON.stringify(orData().secs||[])); return R.secs; }
 
 /* ---- كارت الطالبة: يحسب كل شي من نفس بيانات الجدول ---- */
 function rcRow(R,k,n){
@@ -8179,11 +8180,11 @@ async function resImportNames(file){
   try{ ROSx=rosterFromCells(await xlsxCells(file,"الاسماء")); }catch(e){}
   if(!ROSx.length){ ROSx=rosterFromCells(await xlsxCells(file)); }
   if(!ROSx.length){ toast("ما لقيت أسماء بالملف. تأكد إن أسماء الصفوف بالسطر الأول"); return; }
-  const O=orData();
+  const O={secs:resSections()};
   ROSx.forEach(r=>{
     const obj={cls:r.cls,sec:r.sec,n:r.names.length,st:r.names};
     const i=O.secs.findIndex(x=>x.cls===r.cls&&x.sec===r.sec);
-    if(i>=0) O.secs[i]=obj; else O.secs.push(obj);
+    if(i>=0) O.secs[i]=obj; else O.secs.push(obj);   // O.secs هي نفس قائمة النتائج
   });
   save(); toast("تم استيراد "+ROSx.length+" شعبة من الإكسل"); resSetView();
 }
@@ -8400,7 +8401,7 @@ function opTrim_(R){
 }
 async function xlImport(file,op){
   const R=opStore_(); const subs=rcSubjects(0);   // كل المواد لكل الصفوف، ما يتأثر بالصف المختار
-  const O=orData();
+  const O={secs:resSections()};
   const names=await xlsxSheetNames(file);
   let n=0, locked=0, filled=0, added=0, secsAdded=0, sheetsUsed=[]; const seen=new Set();
   for(const sn of names){
@@ -8472,7 +8473,7 @@ function opUndo_(id){
   if(op.type==="wipe"){
     if(!op.snap) return toast("هذا المسح ما ينرجع من السجل (حجم البيانات كبير). استخدم ملف النسخة الاحتياطية");
     const cp=x=>JSON.parse(JSON.stringify(x));
-    R.d=cp(op.snap.d); R.info=cp(op.snap.info); R.status=cp(op.snap.status); orData().secs=cp(op.snap.secs);
+    R.d=cp(op.snap.d); R.info=cp(op.snap.info); R.status=cp(op.snap.status); R.secs=cp(op.snap.secs);
     op.undone=true; op.undoneAt=Date.now();
     save(); resSetView(); opPanelRender();
     return toast("تم رجوع كل الدرجات والأسماء والأرقام");
@@ -8519,7 +8520,7 @@ function opErase_(ops,label){
 function resWipe(){
   const R=opStore_();
   if(!Object.keys(R.d).length && !resSections().length) return toast("ما في شي للمسح");
-  if(!confirm("مسح كل الدرجات والأسماء والأرقام؟\n\n• راح ينزل ملف نسخة احتياطية أول.\n• أسماء الشعب تنمسح أيضاً من الامتحان الشفوي (نفس القائمة).\n• الرجوع متوفر من 🕘 السجل إذا حجم البيانات مناسب، وإلا من ملف النسخة.")) return;
+  if(!confirm("مسح كل الدرجات والأسماء والأرقام؟\n\n• راح ينزل ملف نسخة احتياطية أول.\n• الامتحان الشفوي ما يتأثر، قائمته منفصلة.\n• الرجوع متوفر من 🕘 السجل إذا حجم البيانات مناسب، وإلا من ملف النسخة.")) return;
   const stamp=new Date().toISOString().slice(0,10);
   const blob=new Blob([JSON.stringify({res:R,oral:orData()})],{type:"application/json"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="نسخة-قبل-المسح-"+stamp+".json";
@@ -8529,7 +8530,7 @@ function resWipe(){
   const big=JSON.stringify(snap).length>1000000;
   R.ops.unshift({id:opId_(),t:Date.now(),type:"wipe",label:"مسح كل الدرجات والأسماء والأرقام",cells:[],stu:[],secs:[],snap:big?null:snap});
   opTrim_(R);
-  R.d={}; R.info={}; R.status={}; orData().secs=[];
+  R.d={}; R.info={}; R.status={}; R.secs=[];
   R.rcT=null; R.rcS=null; R.rcScope=null;
   save(); resSetView(); opPanelRender();
   toast("تم مسح الكل. الحين استرد الملف الجديد"+(big?" · الرجوع من ملف النسخة فقط":" · للرجوع افتح 🕘 السجل"));
