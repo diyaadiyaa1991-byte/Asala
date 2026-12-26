@@ -701,7 +701,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 95</span>
+    <span class="ver" id="ver">الإصدار 96</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7606,7 +7606,7 @@ function rcCardHTML(R,k,n,edit){
     '<div class="rc-top"><div>'+esc(H.min)+'</div><div class="rc-school">'+esc(H.school)+'</div><div>السنة الدراسية '+esc(H.year)+'</div></div>'+
     '<div class="rc-title">وثيقة درجات ونتيجة امتحانات '+W+'</div>'+
     '<div class="rc-info"><div>اسم '+W+': <b>'+esc(n)+'</b></div><div>الصف: <b>'+esc(cls)+'</b></div><div>الشعبة: <b>'+esc(letter||"—")+'</b></div><div>الرقم الإلكتروني: '+idHTML+'</div></div>'+
-    '<table class="rc-tbl"><thead>'+th+'</thead><tbody>'+rows+'</tbody></table>'+
+    '<table class="rc-tbl" style="font-size:'+(visible.length>=15?8:visible.length>=12?9:visible.length>=9?10.5:visible.length>=6?12:13)+'px"><thead>'+th+'</thead><tbody>'+rows+'</tbody></table>'+
     '<div class="rc-sum"><span>المجموع الكلي: <b>'+(row.cnt?arN(Math.round(row.tot)):"—")+'</b></span><span>المعدل العام: <b>'+dv(row.avg)+'</b></span><span>المواد المكتملة: <b>'+arN(row.cnt)+' / '+arN(row.items.length)+'</b></span><span>الترتيب في الشعبة: <b>'+rank+'</b></span></div>'+
     '<div class="rc-fail">رسوب بالفصل الأول: '+arN(row.f1)+' مادة · بنصف السنة: '+arN(row.f2)+' · بنهاية السنة: '+arN(row.fe)+'</div>'+
     '<div class="rc-msg">'+msg+'</div>'+
@@ -8400,7 +8400,7 @@ async function xlImport(file,op){
   const R=opStore_(); const subs=rcSubjects(0);   // كل المواد لكل الصفوف، ما يتأثر بالصف المختار
   const O=orData();
   const names=await xlsxSheetNames(file);
-  let n=0, locked=0, added=0, secsAdded=0, sheetsUsed=[]; const seen=new Set();
+  let n=0, locked=0, filled=0, added=0, secsAdded=0, sheetsUsed=[]; const seen=new Set();
   for(const sn of names){
     if(sn.indexOf("النتيجة")===0) continue;             // ورقة النتيجة العامة ما تنستورد
     const pm=sn.match(/^ص\s*\d\s*-\s*(.+)$/);       // ملف كل الصفوف: "ص1 - التربية الإسلامية"
@@ -8425,29 +8425,35 @@ async function xlImport(file,op){
         const t=row[col];
         if(t===undefined||t==="") return;
         if(R.lock&&R.lock["p"+XL_PER[f]]){ locked++; return; }
+        if(resDigits(t)!=null) filled++;
         opWrite_(op,R,subj,k,nm,f,resDigits(t));
       });
       n++;
     });
   }
-  return {n:n,locked:locked,added:added,secsAdded:secsAdded,sheetsUsed:sheetsUsed,seen:[...seen]};
+  return {n:n,locked:locked,filled:filled,added:added,secsAdded:secsAdded,sheetsUsed:sheetsUsed,seen:[...seen]};
 }
 async function xlImportMany(files){
   const R=opStore_();
   const op={id:opId_(),t:Date.now(),type:"import",label:files.map(f=>f.name).join("، "),cells:[],stu:[],secs:[]};
-  const tot={n:0,locked:0,added:0,secs:0,subs:[],none:[]}; const seenAll=new Set();
+  const tot={n:0,locked:0,filled:0,added:0,secs:0,subs:[],none:[]}; const seenAll=new Set();
   for(const f of files){
     const r=await xlImport(f,op);
     if(!r.sheetsUsed.length){ tot.none.push(f.name); continue; }
-    tot.n+=r.n; tot.locked+=r.locked; tot.added+=r.added; tot.secs+=r.secsAdded; r.seen.forEach(x=>seenAll.add(x));
+    tot.n+=r.n; tot.locked+=r.locked; tot.filled+=r.filled; tot.added+=r.added; tot.secs+=r.secsAdded; r.seen.forEach(x=>seenAll.add(x));
     r.sheetsUsed.forEach(x=>{ if(!tot.subs.includes(x)) tot.subs.push(x); });
   }
   const changed=op.cells.length||op.stu.length||op.secs.length;
   if(changed){ R.ops.unshift(op); opTrim_(R); }
   save(); resSetView();
-  if(!changed){ toast(tot.none.length? "ملفات ما فيها مادة من هذا الصف: "+tot.none.join("، ") : "ما انسجلت أي درجة ولا اسم"); return; }
+  if(!changed){
+    if(tot.none.length && !tot.n) return toast("ما في مواد بالملف تنطبق على التطبيق. الملفات: "+tot.none.join("، "));
+    if(tot.filled>0) return toast("الدرجات اللي بالملف هي نفسها اللي بالتطبيق، ما تغيّر شي ("+tot.filled+" درجة مطابقة)");
+    if(tot.locked>0) return toast("كل الدرجات بالملف بفترات مقفولة ("+tot.locked+" خانة). افتح القفل من 🔒 ثم استرد من جديد");
+    return toast("الملف ما فيه أي درجة، كل الخانات فاضية");
+  }
   const gr=op.cells.filter(c=>c.q!=null).length;
-  if(!gr){ toast("ما في أي درجة بالملف، كل الخانات فاضية. انقرأت "+tot.n+" طالبة والأسماء انضافت بس · للتراجع افتح 🕘 السجل"); return; }
+  if(!gr){ toast((tot.locked? "الدرجات بالملف بفترات مقفولة ("+tot.locked+" خانة) ولم تُسترد" : "الملف ما فيه أي درجة، كل الخانات فاضية")+" · انضافت الأسماء · للتراجع افتح 🕘 السجل"); return; }
   const stuN=new Set(op.cells.filter(c=>c.q!=null).map(c=>c.k+"|"+c.n)).size;
   let msg="تم استرداد "+gr+" درجة لـ "+stuN+" طالبة من "+tot.subs.length+" مادة";
   if(tot.added) msg+=" · أُضيف "+tot.added+" اسم جديد";
