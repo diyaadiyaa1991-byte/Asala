@@ -393,6 +393,12 @@ body.twin .page::before,#frameP{display:none}
 .ort th{background:#d9e6f5;font-weight:700}
 .ort td.nm{text-align:right;padding-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none}
 .ort th{white-space:nowrap}
+.orcover .cvbox{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.orcover .cv-school{color:#d6222b;font-size:30px;font-weight:700}
+.orcover .cv-t1{color:#1c3f94;font-size:52px;font-weight:700;margin-top:24px}
+.orcover .cv-t2{color:#1f7bc8;font-size:50px;font-weight:700}
+.orcover .cv-per{color:#8a3a6b;font-size:34px;margin-top:36px}
+.orcover .cv-yr,.orcover .cv-sub,.orcover .cv-cls{color:#8a3a6b;font-size:24px}
 .orhd{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;font-size:12.5px;line-height:1.9;direction:rtl}
 .orhd span[contenteditable],.orhd div[contenteditable]{outline:none}
 .orp:empty{display:none}
@@ -701,7 +707,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 98</span>
+    <span class="ver" id="ver">الإصدار 99</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6597,11 +6603,24 @@ function orPageHtml(O,s,i,from,cnt){
     '<div class="orsig"><span>مدير المدرسة ..........................</span><span>مدرس المادة ..........................</span></div>'+
     '</section>';
 }
+// صفحة الغلاف لكل صف: اسم المدرسة، عنوان القوائم، الامتحان، العام الدراسي، المادة، الصف
+function orCoverHtml(O,cls){
+  return '<section class="orp orcover"><div class="cvbox">'+
+    '<div class="cv-school">'+esc(O.school||"ثانوية الرطبة للبنات")+'</div>'+
+    '<div class="cv-t1">قوائم الامتحانات</div>'+
+    '<div class="cv-t2">*الشفوية*</div>'+
+    '<div class="cv-per">'+esc(O.period||"لامتحانات نصف السنة")+'</div>'+
+    '<div class="cv-yr">للعام الدراسي '+esc(O.year||"2026/2027")+'</div>'+
+    '<div class="cv-sub">لمادة/ '+esc(O.subj||"")+'</div>'+
+    '<div class="cv-cls">الصف/ '+esc(cls||"")+'</div>'+
+    '</div></section>';
+}
 function orRender(){
   const O=orData(),box=document.getElementById("orPages");if(!box)return;
   if(!O.secs.length){box.innerHTML='<p class="orempty">اكتب الشعب بالإعدادات (مثال: <b>الأول شعبة أ عدد الطلاب ٤٠</b>) أو استورد من ملف الأسماء.</p>';return}
-  let h="";
+  let h="", lastCls=null;
   O.secs.forEach((s,i)=>{const n=s.n||0;const pages=Math.max(1,Math.ceil(n/25));
+    if(s.cls!==lastCls){ lastCls=s.cls; if(O.cover!==false) h+=orCoverHtml(O,s.cls); }
     for(let p=0;p<pages;p++){const from=p*25,cnt=Math.min(25,Math.max(0,n-from));h+=orPageHtml(O,s,i,from,cnt)}});
   box.innerHTML=h;
 }
@@ -6682,8 +6701,9 @@ function openOral(){
     '<button type="button" id="orClose">✖ إغلاق</button></div>'+
     '<div class="orset noprint" id="orSetBox">'+
       '<div class="orrow">'+mk(["الإدارة","ad"])+mk(["اسم المدرسة","school"])+mk(["عنوان السجل","title"])+'</div>'+
-      '<div class="orrow">'+mk(["السنة / الفصل","year"])+mk(["الصف","cls"])+mk(["المادة","subj"])+'</div>'+
+      '<div class="orrow">'+mk(["العام الدراسي","year"])+mk(["الامتحان","period"])+mk(["المادة","subj"])+'</div>'+
       '<div class="orrow"><label>قالب المادة: <select id="orPreset"><option value="">— اختر —</option><option value="isl">التربية الإسلامية (10)</option><option value="ara">اللغة العربية (20)</option><option value="eng">اللغة الإنكليزية (30)</option><option value="fan">الفنية (عملي 70 + نظري 30)</option></select></label></div>'+
+      '<div class="orrow"><label><input type="checkbox" id="or_cover" '+(O.cover!==false?'checked':'')+'> إظهار صفحة الغلاف لكل صف</label></div>'+
       '<div class="orrow"><span>معايير الدرجات:</span>'+mkM+'</div>'+
       '<div class="orrow"><textarea id="orSecTxt" placeholder="مثال:&#10;الأول شعبة أ عدد الطلاب ٤٠&#10;الأول شعبة ب عدد الطلاب ٣٨">'+O.secs.map(s=>(s.cls?s.cls+" ":"")+"شعبة "+s.sec+" عدد الطلاب "+s.n).join("\n")+'</textarea></div>'+
       '<div class="orrow"><label>حجم خط الأسماء <input id="orNfs" type="number" min="8" max="16" value="'+(O.nfs||11)+'" style="width:60px"></label> <label>ارتفاع الخلية (px) <input id="orRh" type="number" min="14" max="36" value="'+(O.rh||20)+'" style="width:60px"></label> <label>عرض عمود الأسماء % <input id="orNw" type="number" min="20" max="50" value="'+(O.nw||34)+'" style="width:60px"></label></div>'+
@@ -6705,7 +6725,8 @@ function openOral(){
   const q=id=>document.getElementById(id);
   q("orClose").onclick=()=>{ov.hidden=true;document.body.classList.remove("orprint")};
   q("orSet").onclick=()=>{const b=q("orSetBox");b.hidden=!b.hidden};
-  ["ad","school","title","year","cls","subj"].forEach(f=>{const e=q("or_"+f);if(e)e.oninput=()=>{O[f]=e.value;save();orRender()}});
+  ["ad","school","title","year","period","cls","subj"].forEach(f=>{const e=q("or_"+f);if(e)e.oninput=()=>{O[f]=e.value;save();orRender()}});
+  q("or_cover").onchange=e=>{O.cover=e.target.checked;save();orRender()};
   ov.querySelectorAll(".orDel").forEach(b=>b.onclick=()=>{O.marks.splice(+b.dataset.i,1);save();openOral();toast("تم حذف المعيار")});
   q("orAddM").onclick=()=>{O.marks.push(["معيار جديد",1]);save();openOral()};
   ov.querySelectorAll(".mk").forEach(e=>e.oninput=()=>{O.marks[+e.dataset.i][0]=e.value;save();orRender()});
