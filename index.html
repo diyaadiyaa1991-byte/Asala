@@ -107,7 +107,7 @@ hr.dbl{border:0;border-top:3px double #111;margin:10px 0}
 .eq:hover{background:#fff3cd}
 
 /* dialog */
-.ov{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:50;display:grid;place-items:center;padding:12px}
+.ov{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:90;display:grid;place-items:center;padding:12px}
 .dlg{background:#fff;color:#111;border-radius:10px;width:min(680px,100%);max-height:94vh;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
 .dlg h3{margin:0;font-size:18px}
 .mfwrap{display:flex;flex-direction:column;gap:6px}
@@ -194,7 +194,7 @@ table.tb td:focus-within,table.tb th:focus-within{outline:2px solid #f0b429;outl
 .tprev{display:grid;gap:2px;direction:rtl;max-height:160px;overflow:hidden}
 .tprev i{display:block;height:14px;border:1px solid #9aa1ab;background:#fff}
 .tprev i.h{background:#d5dbe1}
-.tbar{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:40;background:var(--bar);color:#fff;border-radius:10px;padding:6px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;box-shadow:0 4px 14px rgb(0 0 0/.3);font-size:13px}
+.tbar{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:90;background:var(--bar);color:#fff;border-radius:10px;padding:6px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;box-shadow:0 4px 14px rgb(0 0 0/.3);font-size:13px}
 .tbar button{background:#33475b;padding:4px 10px;font-size:13px}
 .tbar button.r{background:var(--danger)}
 /* toolbar customisation */
@@ -247,7 +247,7 @@ button.wa{background:#1f8a4c}
 #bMic.on{background:#c0392b;animation:vp 1.2s infinite}
 @keyframes vp{50%{box-shadow:0 0 0 6px rgb(192 57 43/.35)}}
 @media (prefers-reduced-motion:reduce){#bMic.on{animation:none}}
-.vpanel{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:45;width:min(560px,calc(100% - 24px));background:var(--bar);color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 20px rgb(0 0 0/.35);display:flex;flex-direction:column;gap:8px}
+.vpanel{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:90;width:min(560px,calc(100% - 24px));background:var(--bar);color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 20px rgb(0 0 0/.35);display:flex;flex-direction:column;gap:8px}
 .vtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .vtop span#vstate{flex:1;font-size:14px}
 .vtop select{font:inherit;font-size:13px;border-radius:6px;padding:3px}
@@ -359,7 +359,7 @@ body.twin .page::before,#frameP{display:none}
 .ansp select{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--accent);padding:2px}
 .ansp .ansp-h{font-weight:700}
 .ansb.on{background:var(--accent);color:#fff}
-.vhov{position:fixed;inset:0;background:rgb(0 0 0/.5);z-index:60;display:grid;place-items:center;padding:10px}
+.vhov{position:fixed;inset:0;background:rgb(0 0 0/.5);z-index:90;display:grid;place-items:center;padding:10px}
 .vhov[hidden]{display:none}
 .vhbox{background:#fff;color:#1b1f24;width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:12px;padding:14px 16px;box-shadow:0 10px 40px rgb(0 0 0/.3);font-size:14px;line-height:1.7}
 .vhbox h3{margin:0 0 6px;font-size:17px;color:var(--accent)}
@@ -399,7 +399,7 @@ body.twin .page::before,#frameP{display:none}
 .klm-grade td[contenteditable]{font-weight:700;outline:none}
 </style>
 <style>/* oral record sheets (الشفوي) */
-.orfull{position:fixed;inset:0;z-index:80;background:#eef2f6;overflow:auto;font-family:"Amiri","Noto Naskh Arabic",serif;direction:rtl}
+.orfull{position:fixed;inset:0;z-index:90;background:#eef2f6;overflow:auto;font-family:"Amiri","Noto Naskh Arabic",serif;direction:rtl}
 .orfull[hidden]{display:none}
 .orbar{position:sticky;top:0;z-index:2;background:#1f5f8b;color:#fff;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;font:14px system-ui,sans-serif}
 .orbar button,.orb{font:inherit;font-size:13px;border:0;border-radius:7px;padding:6px 10px;background:#fff;color:#1f5f8b;cursor:pointer}
@@ -446,7 +446,7 @@ body.orprint .orfull:not([hidden]){position:static!important;background:#fff!imp
 body.orprint .noprint{display:none!important}
 body.orprint .orpages{padding:0;gap:0;display:block}
 body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-after:page;width:210mm;height:297mm;padding:9mm 9mm}
-.phfull{position:fixed;inset:0;z-index:80;background:#eef2f6;overflow:auto;font-family:"Amiri","Noto Naskh Arabic",serif;direction:rtl}
+.phfull{position:fixed;inset:0;z-index:90;background:#eef2f6;overflow:auto;font-family:"Amiri","Noto Naskh Arabic",serif;direction:rtl}
 .phfull [hidden]{display:none!important}
 .phbar{position:sticky;top:0;z-index:2;background:#1f5f8b;color:#fff;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;font:14px system-ui,sans-serif}
 .phbar button,.phbtns button{font:inherit;font-size:13px;border:0;border-radius:7px;padding:6px 10px;background:#fff;color:#1f5f8b;cursor:pointer}
@@ -616,7 +616,7 @@ body.orprint #mhov .orpages{padding:0;margin:0;display:block}
 body.orprint #mhov .mhp{box-shadow:none;margin:0;page-break-after:auto}
 </style>
 <style>/* ===================== teacher plans (الخطط) ===================== */
-#plApp{position:fixed;inset:0;z-index:35;background:#eef1f5;overflow:auto;-webkit-overflow-scrolling:touch;color:#111}
+#plApp{position:fixed;inset:0;z-index:90;background:#eef1f5;overflow:auto;-webkit-overflow-scrolling:touch;color:#111}
 #plApp[hidden]{display:none}
 body.plmode{overflow:hidden}
 body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.plmode>#frameP,body.plmode>#bShow{display:none!important}
@@ -711,10 +711,10 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
 .pl-sign div{padding-top:6px}
 .pl-sign .ln{display:block;border-top:1px dotted #555;margin:26px 12px 0}
 .pl-sheet .eq{cursor:pointer}
-.pl-tools{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:36;background:#123a52;border-radius:12px;padding:6px;display:flex;gap:5px;flex-wrap:wrap;justify-content:center;box-shadow:0 4px 16px rgb(0 0 0/.3);max-width:calc(100% - 16px)}
+.pl-tools{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:90;background:#123a52;border-radius:12px;padding:6px;display:flex;gap:5px;flex-wrap:wrap;justify-content:center;box-shadow:0 4px 16px rgb(0 0 0/.3);max-width:calc(100% - 16px)}
 .pl-tools button{background:#24597a;font-size:13px;padding:6px 9px}
 .pl-tools[hidden]{display:none}
-.pl-load{position:fixed;inset:0;z-index:60;background:rgb(255 255 255/.7);display:grid;place-items:center;font-size:18px;font-weight:700;color:#123a52}
+.pl-load{position:fixed;inset:0;z-index:90;background:rgb(255 255 255/.7);display:grid;place-items:center;font-size:18px;font-weight:700;color:#123a52}
 .pl-load[hidden]{display:none}
 @media (max-width:600px){.pl-bar h2{font-size:15px;width:100%;margin:0}.pl-types{grid-template-columns:repeat(2,1fr)}}
 @media print{
@@ -782,7 +782,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 109</span>
+    <span class="ver" id="ver">الإصدار 110</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
