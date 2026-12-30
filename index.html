@@ -709,7 +709,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 100</span>
+    <span class="ver" id="ver">الإصدار 101</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6595,7 +6595,7 @@ function orPageHtml(O,s,i,from,cnt){
       '<div style="text-align:center;font-weight:800;font-size:15px"><span contenteditable data-f="title">'+esc(O.title||"سجل درجات الامتحان الشفوي")+'</span></div>'+
       '<div style="text-align:left"><span class="orseq">تسلسل الصفحة ( )</span></div>'+
       '<div><span contenteditable data-f="school">'+esc(O.school||"ثانوية الرطبة للبنات")+'</span></div>'+
-      '<div style="text-align:center"><span contenteditable data-f="year">'+esc(O.year||"نهاية السنة (2025 – 2026)")+'</span></div>'+
+      '<div style="text-align:center"><span contenteditable data-f="year">'+esc(O.year||"2026/2027")+'</span></div>'+
       '<div></div>'+
       '<div>الصف : <span contenteditable data-f="cls">'+esc(cls)+'</span></div>'+
       '<div style="text-align:center">الشعبة : ( <b>'+esc(s.sec)+'</b> )</div>'+
@@ -6724,7 +6724,8 @@ function openOral(){
       '</div>'+
     '<div class="orset noprint" id="orFaceBox" hidden>'+
       '<div class="orrow"><b>🖼️ واجهة الغلاف</b></div>'+
-      '<div class="orrow">'+ff("اسم المدرسة","school")+ff("العام الدراسي","year")+ff("الامتحان","period")+ff("المادة","subj")+'</div>'+
+      '<div class="orrow">'+ff("اسم المدرسة","school")+ff("العام الدراسي (يدوي، يتطبق على كل القوائم)","year")+ff("المادة","subj")+'</div>'+
+      '<div class="orrow"><label>نوع الامتحان <select id="orf_ptype"><option value="نصف السنة"'+(/نهاية/.test(O.period||"")?'':' selected')+'>لامتحانات نصف السنة</option><option value="نهاية السنة"'+(/نهاية/.test(O.period||"")?' selected':'')+'>لامتحانات نهاية السنة</option></select></label>'+ff("نص الامتحان (يدوي)","period")+'</div>'+
       '<div class="orrow"><label><input type="checkbox" id="orf_cover" '+(O.cover!==false?'checked':'')+'> إظهار صفحة الغلاف لكل صف</label></div>'+
       '<div class="orrow"><span>معاينة أول غلاف:</span></div>'+
       '<div class="orfaceprev" id="orFacePrev"></div>'+
@@ -6739,6 +6740,7 @@ function openOral(){
   q("orFace").onclick=()=>{const b=q("orFaceBox");b.hidden=!b.hidden;if(!b.hidden)faceRefresh()};
   ["school","year","period","subj"].forEach(f=>{const e=q("orf_"+f);if(e)e.oninput=()=>{O[f]=e.value;save();orRender();faceRefresh()}});
   q("orf_cover").onchange=e=>{O.cover=e.target.checked;save();orRender()};
+  q("orf_ptype").onchange=e=>{O.period="لامتحانات "+e.target.value;save();q("orf_period").value=O.period;orRender();faceRefresh()};
   ov.querySelectorAll(".orDel").forEach(b=>b.onclick=()=>{O.marks.splice(+b.dataset.i,1);save();openOral();toast("تم حذف المعيار")});
   q("orAddM").onclick=()=>{O.marks.push(["معيار جديد",1]);save();openOral()};
   ov.querySelectorAll(".mk").forEach(e=>e.oninput=()=>{O.marks[+e.dataset.i][0]=e.value;save();orRender()});
