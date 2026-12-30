@@ -218,6 +218,10 @@ table.tb td:focus-within,table.tb th:focus-within{outline:2px solid #f0b429;outl
 .hub-grp{background:#fff;border-radius:14px;padding:10px 12px;margin:10px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
 .hub-grp h4{margin:0 0 8px;font-size:15px;color:#1f5f8b}
 .hub-items{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hub-full{padding:8px 6px;overflow-x:auto}
+.hub-block{display:block}
+.hub-block .tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}
+.hub-block .sheet{width:100%}
 .hub-items button{font:inherit;font-size:13px;border:0;border-radius:8px;padding:6px 10px;background:#eef4fa;color:#1d2a36;cursor:pointer}
 .hub-items button.r{background:#fde8e8;color:#9b1c1c}
 .hub-items select,.hub-items input{font:inherit;font-size:13px;border-radius:6px;padding:4px}
@@ -778,7 +782,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 108</span>
+    <span class="ver" id="ver">الإصدار 109</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -5908,6 +5912,8 @@ applyTools();
   const $$=id=>document.getElementById(id);
   const SECS={
     write:{groups:[
+      ["📚 المواد",["@subj"],true],
+      ["📄 ورقة الأسئلة",["@sheet"],true],
       ["✍️ الأسئلة والصفحات",["bAddQ","bAddPg","bDelPg","bTwin","bLang","enTpl","bUndo","bRedo"]],
       ["🧮 المعادلات والرموز",["bEq","bChem","sym"]],
       ["🖼️ الجداول والصور والأشكال",["bTbl","bImg","bShape","bFrm","bMic","bCmds","bQuran"]],
@@ -5942,15 +5948,17 @@ applyTools();
   document.body.append(hub);
   const getEls=id=>{
     if(id==="@cmd")return[...document.querySelectorAll(".fmt [data-cmd]")];
+    if(id==="@subj")return[$$("tabs")].filter(Boolean);
+    if(id==="@sheet")return[document.querySelector(".sheet:not([id])")].filter(Boolean);
     const e=$$(id);return e?[e]:[];
   };
   // نقل أدوات كل قسم إلى مكانها داخل الواجهة (نفس الأزرار والأحداث)
   Object.keys(SECS).forEach(k=>{
     const sec=document.createElement("div");sec.className="hub-secbody";sec.id="hubSec_"+k;sec.hidden=true;
-    SECS[k].groups.forEach(([t,ids])=>{
-      const g=document.createElement("div");g.className="hub-grp";
+    SECS[k].groups.forEach(([t,ids,full])=>{
+      const g=document.createElement("div");g.className="hub-grp"+(full?" hub-full":"");
       const h=document.createElement("h4");h.textContent=t;
-      const items=document.createElement("div");items.className="hub-items";
+      const items=document.createElement("div");items.className=full?"hub-block":"hub-items";
       ids.forEach(id=>getEls(id).forEach(e=>items.append(e)));
       if(items.children.length){g.append(h,items);sec.append(g)}
     });
