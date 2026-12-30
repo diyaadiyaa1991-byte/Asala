@@ -198,6 +198,32 @@ table.tb td:focus-within,table.tb th:focus-within{outline:2px solid #f0b429;outl
 .tbar button{background:#33475b;padding:4px 10px;font-size:13px}
 .tbar button.r{background:var(--danger)}
 /* toolbar customisation */
+#hub{position:fixed;inset:0;z-index:85;background:#eef2f7;overflow:auto;font-family:system-ui,"Noto Naskh Arabic",sans-serif;direction:rtl;color:#1d2a36}
+#hub [hidden]{display:none!important}
+.hub-bar{position:sticky;top:0;z-index:2;background:#1f5f8b;color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px}
+.hub-bar .sp{flex:1}
+.hub-bar button{font:inherit;font-size:13px;border:0;border-radius:8px;padding:7px 12px;background:#fff;color:#1f5f8b;cursor:pointer}
+.hub-home{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;padding:16px}
+.hub-card{position:relative;background:#fff;border-radius:18px;box-shadow:0 2px 10px rgba(0,0,0,.07);padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.hub-chk{font-size:12px;color:#56697a;display:flex;gap:4px;align-items:center;align-self:flex-start}
+.hub-open{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.hub-open:focus-visible{outline:2px solid #1f5f8b;border-radius:12px}
+.hub-ic{width:58px;height:58px;border-radius:14px;background:#dfeaf5;display:flex;align-items:center;justify-content:center;font-size:30px}
+.hub-card b{font-size:16px}
+.hub-card small{color:#56697a;font-size:12px;line-height:1.6}
+.hub-go{align-self:flex-start;background:#eef4fa;color:#1f5f8b;border-radius:999px;padding:4px 12px;font-size:13px;margin-top:4px}
+.hub-hidden{padding:0 16px 16px;font-size:13px;color:#56697a;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hub-hidden button{font:inherit;font-size:12px;border:1px dashed #1f5f8b;background:#fff;color:#1f5f8b;border-radius:999px;padding:4px 10px;cursor:pointer}
+.hub-secbody{padding:8px 12px 16px}
+.hub-grp{background:#fff;border-radius:14px;padding:10px 12px;margin:10px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.hub-grp h4{margin:0 0 8px;font-size:15px;color:#1f5f8b}
+.hub-items{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hub-items button{font:inherit;font-size:13px;border:0;border-radius:8px;padding:6px 10px;background:#eef4fa;color:#1d2a36;cursor:pointer}
+.hub-items button.r{background:#fde8e8;color:#9b1c1c}
+.hub-items select,.hub-items input{font:inherit;font-size:13px;border-radius:6px;padding:4px}
+.hub-items .sym{width:100%}
+.hub-items .qdiac button{background:#fff;color:#111}
+#bHub{font-weight:bold}
 .uhide{display:none!important}
 button.cust{background:#f0b429;color:#111}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
@@ -752,7 +778,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 107</span>
+    <span class="ver" id="ver">الإصدار 108</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -5861,7 +5887,7 @@ const PRESETS=[
 ];
 function applyTools(){
   const h=new Set(ui.hideTools||[]);
-  TOOLS.forEach(([k,,sels])=>sels.forEach(s=>document.querySelectorAll(".top "+s).forEach(el=>el.classList.toggle("uhide",h.has(k)))));
+  TOOLS.forEach(([k,,sels])=>sels.forEach(s=>document.querySelectorAll(".top "+s+", #hub "+s).forEach(el=>el.classList.toggle("uhide",h.has(k)))));
 }
 function drawCust(){
   const h=new Set(ui.hideTools||[]);const g=$("custGrid");g.innerHTML="";
@@ -5877,6 +5903,106 @@ $("custOk").onclick=()=>$("custOv").hidden=true;
 $("custAll").onclick=()=>{ui.hideTools=[];saveUi();applyTools();drawCust()};
 $("custOv").addEventListener("click",e=>{if(e.target===$("custOv"))$("custOv").hidden=true});
 applyTools();
+/* ===== الواجهة الرئيسية بالبطاقات: كتابة الأسئلة، الإدارة، الملف ===== */
+(function hubBuild(){
+  const $$=id=>document.getElementById(id);
+  const SECS={
+    write:{groups:[
+      ["✍️ الأسئلة والصفحات",["bAddQ","bAddPg","bDelPg","bTwin","bLang","enTpl","bUndo","bRedo"]],
+      ["🧮 المعادلات والرموز",["bEq","bChem","sym"]],
+      ["🖼️ الجداول والصور والأشكال",["bTbl","bImg","bShape","bFrm","bMic","bCmds","bQuran"]],
+      ["🔤 الخط والهوامش والحركات",["@cmd","bRtl","bLtr","qdiac","fsize","marSel","orSel","lines"]],
+      ["🏷️ الكليشة والبيانات",["bKl","bKlType","bTch"]],
+      ["🖨️ الطباعة والإرسال",["bPrint","bWord","bWa"]]
+    ]},
+    admin:{groups:[
+      ["📝 المحاضر والكتب الرسمية",["bMinutes","bSC","bLetter"]],
+      ["📋 الامتحانات والمعاملات",["bOral","bPhoto"]]
+    ]},
+    files:{groups:[["💾 الملف",["bSave","bOpen","bNew"]]]}
+  };
+  const CARDS=[
+    {k:"write",ic:"✏️",t:"كتابة الأسئلة",s:"الخط والهوامش، الرموز والمعادلات، الطباعة PDF، واتساب، الكليشة",sec:"write"},
+    {k:"admin",ic:"🏛️",t:"الإدارة",s:"المحضر، سجل السيطرة، الكتب الرسمية، الشفوي، صور المعاملة",sec:"admin"},
+    {k:"files",ic:"💾",t:"الملف",s:"حفظ الملف، فتح ملف، امتحان جديد",sec:"files"},
+    {k:"res",ic:"📊",t:"النتائج",s:"جدول النتائج وتصديرها",btn:"bRes"},
+    {k:"plans",ic:"📘",t:"الخطط",s:"يومية، أسبوعية، شهرية، فصلية، سنوية",btn:"bPlans"},
+    {k:"tt",ic:"📅",t:"جدول المدرسة",s:"الجدول الأسبوعي",btn:"bTT"}
+  ];
+  let hidden=new Set();
+  try{hidden=new Set(JSON.parse(localStorage.getItem("asala-hub")||"[]"))}catch(e){}
+  const saveHub=()=>{try{localStorage.setItem("asala-hub",JSON.stringify([...hidden]))}catch(e){}};
+  const hub=document.createElement("div");hub.id="hub";hub.hidden=true;
+  hub.innerHTML='<div class="hub-bar"><b>🏠 الواجهة الرئيسية</b><span class="sp"></span>'+
+    '<button type="button" id="hubBack" hidden>› رجوع للواجهة</button>'+
+    '<button type="button" id="hubShowAll">إظهار كل البطاقات</button>'+
+    '<button type="button" id="hubClose">✖ إغلاق</button></div>'+
+    '<div id="hubHome" class="hub-home"></div><div id="hubHidden" class="hub-hidden"></div>'+
+    '<div id="hubSecs"></div><div id="hubStash" hidden></div>';
+  document.body.append(hub);
+  const getEls=id=>{
+    if(id==="@cmd")return[...document.querySelectorAll(".fmt [data-cmd]")];
+    const e=$$(id);return e?[e]:[];
+  };
+  // نقل أدوات كل قسم إلى مكانها داخل الواجهة (نفس الأزرار والأحداث)
+  Object.keys(SECS).forEach(k=>{
+    const sec=document.createElement("div");sec.className="hub-secbody";sec.id="hubSec_"+k;sec.hidden=true;
+    SECS[k].groups.forEach(([t,ids])=>{
+      const g=document.createElement("div");g.className="hub-grp";
+      const h=document.createElement("h4");h.textContent=t;
+      const items=document.createElement("div");items.className="hub-items";
+      ids.forEach(id=>getEls(id).forEach(e=>items.append(e)));
+      if(items.children.length){g.append(h,items);sec.append(g)}
+    });
+    $$("hubSecs").append(sec);
+  });
+  const stash=$$("hubStash");
+  ["bRes","bPlans","bTT"].forEach(id=>getEls(id).forEach(e=>stash.append(e)));
+
+  function openSec(k){
+    $$("hubHome").hidden=true;$$("hubHidden").hidden=true;
+    document.querySelectorAll(".hub-secbody").forEach(s=>s.hidden=s.id!=="hubSec_"+k);
+    $$("hubBack").hidden=false;hub.scrollTop=0;
+  }
+  function goHome(){
+    document.querySelectorAll(".hub-secbody").forEach(s=>s.hidden=true);
+    $$("hubHome").hidden=false;$$("hubHidden").hidden=false;$$("hubBack").hidden=true;
+    renderHome();
+  }
+  function renderHome(){
+    const home=$$("hubHome");home.innerHTML="";
+    CARDS.filter(c=>!hidden.has(c.k)).forEach(c=>{
+      const d=document.createElement("div");d.className="hub-card";
+      d.innerHTML='<label class="hub-chk"><input type="checkbox" checked> ظاهرة</label>'+
+        '<button type="button" class="hub-open"><span class="hub-ic"></span><b></b><small></small><span class="hub-go">فتح ‹</span></button>';
+      d.querySelector(".hub-ic").textContent=c.ic;
+      d.querySelector("b").textContent=c.t;
+      d.querySelector("small").textContent=c.s;
+      d.querySelector(".hub-chk input").onchange=()=>{hidden.add(c.k);saveHub();renderHome()};
+      d.querySelector(".hub-open").onclick=()=>{
+        if(c.sec){openSec(c.sec);return}
+        hub.hidden=true;const b=$$(c.btn);if(b)b.click();
+      };
+      home.append(d);
+    });
+    const hd=$$("hubHidden");hd.innerHTML="";
+    if(hidden.size){
+      hd.append("البطاقات المخفية: ");
+      CARDS.filter(c=>hidden.has(c.k)).forEach(c=>{
+        const b=document.createElement("button");b.type="button";b.textContent=c.ic+" "+c.t+" ＋ إظهار";
+        b.onclick=()=>{hidden.delete(c.k);saveHub();renderHome()};
+        hd.append(b);
+      });
+    }
+  }
+  function openHub(){goHome();hub.hidden=false}
+  $$("hubBack").onclick=goHome;
+  $$("hubClose").onclick=()=>{hub.hidden=true};
+  $$("hubShowAll").onclick=()=>{hidden.clear();saveHub();renderHome()};
+  const hb=document.createElement("button");hb.id="bHub";hb.className="g";hb.textContent="🏠 الواجهة الرئيسية";
+  hb.onclick=openHub;
+  const row=document.querySelector(".top .row1");if(row)row.prepend(hb);
+})();
 
 /* ---------- voice typing ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
