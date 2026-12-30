@@ -417,9 +417,9 @@ body.orprint .noprint{display:none!important}
 body.orprint .orpages{padding:0;gap:0;display:block}
 body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-after:page;width:210mm;height:297mm;padding:9mm 9mm}
 .phfull{position:fixed;inset:0;z-index:80;background:#eef2f6;overflow:auto;font-family:"Amiri","Noto Naskh Arabic",serif;direction:rtl}
-.phfull[hidden]{display:none}
+.phfull [hidden]{display:none!important}
 .phbar{position:sticky;top:0;z-index:2;background:#1f5f8b;color:#fff;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;font:14px system-ui,sans-serif}
-.phbar button{font:inherit;font-size:13px;border:0;border-radius:7px;padding:6px 10px;background:#fff;color:#1f5f8b;cursor:pointer}
+.phbar button,.phbtns button{font:inherit;font-size:13px;border:0;border-radius:7px;padding:6px 10px;background:#fff;color:#1f5f8b;cursor:pointer}
 .phwrap{display:flex;flex-wrap:wrap;gap:14px;padding:14px;font:14px system-ui,sans-serif;color:#1d2a36}
 .phcol{flex:1 1 320px;min-width:0;background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .phcol h4{margin:0 0 8px;font-size:15px}
@@ -428,11 +428,25 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 .phctl input[type=range]{width:60%;vertical-align:middle}
 .phctl select{font:inherit;max-width:100%}
 .phhint{font-size:12px;color:#56697a;margin:6px 0}
+.phwarn{color:#b45309}
 .phempty{padding:40px 12px;text-align:center;color:#56697a;border:2px dashed #b6c6d4;border-radius:10px;line-height:1.7}
-.phstage{position:relative;display:inline-block;max-width:100%;touch-action:none;cursor:move;user-select:none;background:#dfe6ee;border-radius:10px;overflow:hidden;line-height:0}
-.phstage canvas{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
-.phframe{position:absolute;border:2px dashed #1f5f8b;box-shadow:0 0 0 9999px rgba(255,255,255,.55);pointer-events:none}
-.phframe::after{content:"";position:absolute;left:18%;right:18%;top:12%;bottom:28%;border:2px dashed rgba(31,95,139,.7);border-radius:50%}
+.phstage{position:relative;display:inline-block;max-width:100%;touch-action:none;user-select:none;background:#dfe6ee;border-radius:10px;overflow:hidden;line-height:0}
+.phstage canvas{display:block;max-width:100%;max-height:60vh;width:auto;height:auto}
+.phframe{position:absolute;border:2px dashed #1f5f8b;box-shadow:0 0 0 9999px rgba(255,255,255,.6);pointer-events:none;box-sizing:border-box}
+.phframe::after{content:"";position:absolute;left:18%;right:18%;top:12%;bottom:28%;border:2px dashed rgba(31,95,139,.6);border-radius:50%}
+.phmove{position:absolute;inset:0;pointer-events:auto;cursor:move}
+.phh{position:absolute;width:16px;height:16px;background:#fff;border:2px solid #1f5f8b;border-radius:4px;box-shadow:0 0 0 1px #fff;pointer-events:auto;box-sizing:border-box;z-index:2}
+.phh[data-h=nw]{left:6px;top:6px;cursor:nwse-resize}
+.phh[data-h=se]{right:6px;bottom:6px;cursor:nwse-resize}
+.phh[data-h=ne]{right:6px;top:6px;cursor:nesw-resize}
+.phh[data-h=sw]{left:6px;bottom:6px;cursor:nesw-resize}
+.phh[data-h=n]{left:50%;top:6px;transform:translateX(-50%);cursor:ns-resize}
+.phh[data-h=s]{left:50%;bottom:6px;transform:translateX(-50%);cursor:ns-resize}
+.phh[data-h=e]{right:6px;top:50%;transform:translateY(-50%);cursor:ew-resize}
+.phh[data-h=w]{left:6px;top:50%;transform:translateY(-50%);cursor:ew-resize}
+.phinfo{font-size:12px;color:#334;margin:8px 0 4px;min-height:16px}
+.phbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.phbtns button{background:#e8f0f7;color:#1f5f8b}
 .phprev{display:flex;flex-direction:column;align-items:center;gap:10px;max-height:70vh;overflow:auto;background:#e4eaf1;border-radius:10px;padding:10px}
 .phprev canvas{width:min(100%,360px);height:auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2);display:block}
 .phsheet{display:none}
@@ -441,7 +455,6 @@ body.phprint #phov{position:static!important;background:#fff!important;overflow:
 body.phprint #phov .noprint{display:none!important}
 body.phprint #phov .phsheet{display:block!important}
 body.phprint #phov .phsheet img{display:block;width:210mm;height:297mm;margin:0;page-break-after:always;break-after:page}
-.phfull [hidden]{display:none!important}
 /* ===== سجل السيطرة: الصفحة الرئيسية بالبطاقات ===== */
 .sc-top{position:sticky;top:0;z-index:2;flex-wrap:wrap}
 .sc-sp{flex:1}
@@ -736,7 +749,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 102</span>
+    <span class="ver" id="ver">الإصدار 103</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6858,20 +6871,39 @@ async function orPdfFile(){
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="الشفوي.pdf";document.body.append(a);a.click();setTimeout(()=>a.remove(),500);
 }
 
-/* ===== صور المعاملة: قص + إزالة الخلفية + قالب A4 + PDF + طباعة ===== */
+/* ===== صور المعاملة: الصورة كما هي أو قص يدوي بالمقابض + قالب الوورد + PDF + طباعة ===== */
 const PH_SZ={"4x6":{w:40,h:60,n:"4 × 6 سم"},"35x45":{w:35,h:45,n:"3.5 × 4.5 سم"},"3x4":{w:30,h:40,n:"3 × 4 سم"}};
 const PH_TPL=["4x6","35x45","3x4"];
 const PH_K=300/25.4;
-const phS={base:null,work:null,mask:null,maskKey:"",restored:false,st:{cx:.5,cy:.42,z:.78,size:"4x6",cw:4,ch:6,mode:"tpl",bg:true,tol:28,bri:0,con:0,lo:0,hi:255,cut:true,sharp:true,n:0}};
+const phS={base:null,work:null,mask:null,maskKey:"",restored:false,st:{size:"4x6",cw:4,ch:6,mode:"tpl",bg:true,tol:28,bri:0,con:0,lo:0,hi:255,cut:true,sharp:true,n:0,lock:false,crops:{}}};
 let phRT=0,phPT=0,phST=0;
 const phKey=()=>(typeof KEY!=="undefined"?KEY:"asala")+"-ph";
+const phClamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 function phDim(){const s=phS.st;if(s.size==="custom")return{w:s.cw*10,h:s.ch*10};return PH_SZ[s.size]||PH_SZ["4x6"]}
-function phCrop(W,H,r){
-  const st=phS.st;let h=st.z*H,w=h*r;
-  if(w>W){w=W;h=w/r}
-  if(h>H){h=H;w=h*r}
-  const cx=Math.min(Math.max(st.cx*W,w/2),W-w/2),cy=Math.min(Math.max(st.cy*H,h/2),H-h/2);
-  return{x:cx-w/2,y:cy-h/2,w,h};
+function phRatio(){const d=phDim();return d.w/d.h}
+function phCurCrop(){return phS.st.crops[phS.st.size]||null}
+function phFitRect(r){
+  const W=phS.work.width,H=phS.work.height;
+  let w=W,h=W/r;if(h>H){h=H;w=H*r}
+  return{x:(W-w)/2/W,y:(H-h)/2/H,w:w/W,h:h/H};
+}
+function phCropMove(k,s,dxn,dyn){
+  const W=phS.work.width,H=phS.work.height,r=phRatio(),m=20;
+  const L=s.x*W,T=s.y*H,Wd=s.w*W,Hd=s.h*H,R=L+Wd,B=T+Hd,dX=dxn*W,dY=dyn*H;
+  if(k==="move")return{x:phClamp(L+dX,0,W-Wd)/W,y:phClamp(T+dY,0,H-Hd)/H,w:s.w,h:s.h};
+  const E=k.includes("e"),Wst=k.includes("w"),N=k.includes("n"),S=k.includes("s");
+  const l0=Wst?phClamp(L+dX,0,R-m):L, rr=E?phClamp(R+dX,L+m,W):R;
+  const t0=N?phClamp(T+dY,0,B-m):T, bb=S?phClamp(B+dY,T+m,H):B;
+  let l=l0,t=t0,w=rr-l0,h=bb-t0;
+  if(phS.st.lock){
+    if((E||Wst)&&(N||S)){if(Math.abs(w-Wd)/Wd>=Math.abs(h-Hd)/Hd)h=w/r;else w=h*r}
+    else if(E||Wst)h=w/r;
+    else w=h*r;
+    const f=Math.min(1,W/w,H/h);w*=f;h*=f;
+    const a=Wst?R-w:(E?L:L+Wd/2-w/2), b=N?B-h:(S?T:T+Hd/2-h/2);
+    l=phClamp(a,0,W-w);t=phClamp(b,0,H-h);
+  }
+  return{x:l/W,y:t/H,w:w/W,h:h/H};
 }
 function phMask(){
   const b=phS.base,W=b.width,H=b.height,d=b.data,N=W*H;
@@ -6929,17 +6961,21 @@ function phBuild(){
 }
 function phPages(sc,quiet){
   const work=phS.work;if(!work)return[];
-  const st=phS.st,K=PH_K*sc,W=work.width,H=work.height,pw=Math.round(210*K),ph=Math.round(297*K);
+  const st=phS.st,K=PH_K*sc,pw=Math.round(210*K),ph=Math.round(297*K),W=work.width,H=work.height;
   const pages=[];
   const newPage=()=>{const c=document.createElement("canvas");c.width=pw;c.height=ph;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,pw,ph);x.imageSmoothingQuality="high";const pg={c,x};pages.push(pg);return pg};
-  const photo=(pg,mx,my,wm,hm)=>{
-    const cr=phCrop(W,H,wm/hm);
-    pg.x.drawImage(work,cr.x,cr.y,cr.w,cr.h,mx*K,my*K,wm*K,hm*K);
+  // خانة مقاس: الصورة تنرسم داخلها كما هي (أو حسب القص المحفوظ للمقاس) بدون تشويه
+  const slot=(pg,mx,my,wm,hm,key)=>{
+    const cr=st.crops[key];
+    let sx=0,sy=0,sw=W,sh=H;
+    if(cr){sx=cr.x*W;sy=cr.y*H;sw=cr.w*W;sh=cr.h*H}
+    const f=Math.min(wm/sw,hm/sh),dw=sw*f,dh=sh*f,dx=mx+(wm-dw)/2,dy=my+(hm-dh)/2;
+    pg.x.drawImage(work,sx,sy,sw,sh,dx*K,dy*K,dw*K,dh*K);
     if(st.cut){
       const L=3.5,O=1;pg.x.strokeStyle="#777";pg.x.lineWidth=Math.max(1,.15*K);pg.x.beginPath();
-      [[mx,my,-1,-1],[mx+wm,my,1,-1],[mx,my+hm,-1,1],[mx+wm,my+hm,1,1]].forEach(([x0,y0,dx,dy])=>{
-        pg.x.moveTo((x0+dx*O)*K,y0*K);pg.x.lineTo((x0+dx*(O+L))*K,y0*K);
-        pg.x.moveTo(x0*K,(y0+dy*O)*K);pg.x.lineTo(x0*K,(y0+dy*(O+L))*K);
+      [[mx,my,-1,-1],[mx+wm,my,1,-1],[mx,my+hm,-1,1],[mx+wm,my+hm,1,1]].forEach(([x0,y0,ex,ey])=>{
+        pg.x.moveTo((x0+ex*O)*K,y0*K);pg.x.lineTo((x0+ex*(O+L))*K,y0*K);
+        pg.x.moveTo(x0*K,(y0+ey*O)*K);pg.x.lineTo(x0*K,(y0+ey*(O+L))*K);
       });
       pg.x.stroke();
     }
@@ -6949,15 +6985,15 @@ function phPages(sc,quiet){
       const z=PH_SZ[k],pg=newPage(),gap=10,y0=(297-(2*z.h+gap))/2;
       pg.x.fillStyle="#555";pg.x.textAlign="center";pg.x.font=Math.round(3.2*K)+"px sans-serif";
       pg.x.fillText(z.n,pw/2,(y0-6)*K);
-      photo(pg,(210-z.w)/2,y0,z.w,z.h);
+      slot(pg,(210-z.w)/2,y0,z.w,z.h,k);
       const xs=(210-(4*z.w+3*gap))/2;
-      for(let i=0;i<4;i++)photo(pg,xs+i*(z.w+gap),y0+z.h+gap,z.w,z.h);
+      for(let i=0;i<4;i++)slot(pg,xs+i*(z.w+gap),y0+z.h+gap,z.w,z.h,k);
     });
     return pages;
   }
   const d=phDim();
   if(d.w>205||d.h>290){if(!quiet)toast("المقاس أكبر من ورقة A4");return[]}
-  if(st.mode==="single"){const pg=newPage();photo(pg,(210-d.w)/2,(297-d.h)/2,d.w,d.h);return pages}
+  if(st.mode==="single"){const pg=newPage();slot(pg,(210-d.w)/2,(297-d.h)/2,d.w,d.h,st.size);return pages}
   const gap=8,cols=Math.max(1,Math.floor((210+gap)/(d.w+gap))),rows=Math.max(1,Math.floor((297+gap)/(d.h+gap)));
   const per=cols*rows,n=st.n>0?Math.min(500,st.n):per;
   const sx=(210-(cols*d.w+(cols-1)*gap))/2,sy=(297-(rows*d.h+(rows-1)*gap))/2;
@@ -6965,28 +7001,45 @@ function phPages(sc,quiet){
   for(let i=0;i<n;i++){
     if(i%per===0)pg=newPage();
     const r=Math.floor((i%per)/cols),c=(i%per)%cols;
-    photo(pg,sx+c*(d.w+gap),sy+r*(d.h+gap),d.w,d.h);
+    slot(pg,sx+c*(d.w+gap),sy+r*(d.h+gap),d.w,d.h,st.size);
   }
   return pages;
 }
 function phBaseCanvas(){const c=document.createElement("canvas");c.width=phS.base.width;c.height=phS.base.height;c.getContext("2d").putImageData(phS.base,0,0);return c}
+function phDataOf(id){const c=document.createElement("canvas");c.width=id.width;c.height=id.height;c.getContext("2d").putImageData(id,0,0);return c.toDataURL("image/jpeg",.9)}
+function phSaveImg(){try{localStorage.setItem(phKey()+"-img",phDataOf(phS.base))}catch(e){toast("الصورة كبيرة للحفظ، تبقى تشتغل بس ما تنحفظ بعد التحديث")}}
 function phSetBase(im){
   const w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height,k=Math.min(1,1100/Math.max(w0,h0));
   const c=document.createElement("canvas");c.width=Math.round(w0*k);c.height=Math.round(h0*k);
   c.getContext("2d").drawImage(im,0,0,c.width,c.height);
   phS.base=c.getContext("2d").getImageData(0,0,c.width,c.height);
   phS.mask=null;
-  return c.toDataURL("image/jpeg",.9);
+}
+function phRotate(dir){
+  if(!phS.base)return;
+  const b=phS.base,src=document.createElement("canvas");src.width=b.width;src.height=b.height;src.getContext("2d").putImageData(b,0,0);
+  const dst=document.createElement("canvas");dst.width=b.height;dst.height=b.width;const x=dst.getContext("2d");
+  if(dir>0){x.translate(dst.width,0);x.rotate(Math.PI/2)}else{x.translate(0,dst.height);x.rotate(-Math.PI/2)}
+  x.drawImage(src,0,0);
+  phS.base=x.getImageData(0,0,dst.width,dst.height);phS.mask=null;phS.st.crops={};
+  phSaveImg();phRefresh(true);
 }
 function phDraw(){
   const w=phS.work,empty=document.getElementById("phEmpty"),stg=document.getElementById("phStage"),cv=document.getElementById("phCv"),fr=document.getElementById("phFrame");
-  if(!w){empty.hidden=false;stg.hidden=true;phPreviewSoon();return}
+  if(!w){empty.hidden=false;stg.hidden=true;phInfo();phPreviewSoon();return}
   empty.hidden=true;stg.hidden=false;
   cv.width=w.width;cv.height=w.height;cv.getContext("2d").drawImage(w,0,0);
-  const d=phDim(),c=phCrop(w.width,w.height,d.w/d.h);
-  fr.style.left=(c.x/w.width*100)+"%";fr.style.top=(c.y/w.height*100)+"%";
-  fr.style.width=(c.w/w.width*100)+"%";fr.style.height=(c.h/w.height*100)+"%";
-  phPreviewSoon();
+  const c=phCurCrop()||{x:0,y:0,w:1,h:1};
+  fr.style.left=(c.x*100)+"%";fr.style.top=(c.y*100)+"%";fr.style.width=(c.w*100)+"%";fr.style.height=(c.h*100)+"%";
+  phInfo();phPreviewSoon();
+}
+function phInfo(){
+  const el=document.getElementById("phInfo");if(!el)return;
+  if(!phS.work){el.textContent="";return}
+  const d=phDim(),W=phS.work.width,H=phS.work.height,c=phCurCrop();
+  const pw=(c?c.w:1)*W,ph=(c?c.h:1)*H;
+  const dpi=Math.round(25.4*Math.max(pw/d.w,ph/d.h));
+  el.innerHTML=(c?"قص يدوي":"الصورة كما هي (بدون قص)")+" · دقة الطباعة التقريبية: "+dpi+" dpi"+(dpi<200?' <b class="phwarn">⚠️ قليلة، استخدم صورة أكبر</b>':"");
 }
 function phRefresh(full){clearTimeout(phRT);phRT=setTimeout(()=>{if(full||!phS.work)phS.work=phBuild();phDraw();phSaveSoon()},30)}
 function phPreviewSoon(){clearTimeout(phPT);phPT=setTimeout(phPreviewNow,160)}
@@ -7001,23 +7054,22 @@ function phPut(){
   g("phSize").value=s.size;g("phCW").value=s.cw;g("phCH").value=s.ch;g("phCustom").hidden=s.size!=="custom";
   g("phMode").value=s.mode;g("phN").value=s.n;g("phNBox").hidden=s.mode!=="copies";
   g("phBg").checked=s.bg;g("phTol").value=s.tol;g("phBri").value=s.bri;g("phCon").value=s.con;
-  g("phCut").checked=s.cut;g("phSharp").checked=s.sharp;g("phZoom").value=Math.round(s.z*100);
+  g("phCut").checked=s.cut;g("phSharp").checked=s.sharp;g("phLock").checked=!!s.lock;
 }
 function phSync(){
   const s=phS.st,g=id=>document.getElementById(id);
   s.size=g("phSize").value;s.cw=Math.min(20,Math.max(.5,+g("phCW").value||4));s.ch=Math.min(29,Math.max(.5,+g("phCH").value||6));
   s.mode=g("phMode").value;s.n=Math.min(500,Math.max(0,Math.floor(+g("phN").value||0)));
   s.bg=g("phBg").checked;s.tol=+g("phTol").value;s.bri=+g("phBri").value;s.con=+g("phCon").value;
-  s.cut=g("phCut").checked;s.sharp=g("phSharp").checked;s.z=Math.min(1,Math.max(.3,+g("phZoom").value/100));
+  s.cut=g("phCut").checked;s.sharp=g("phSharp").checked;
   g("phCustom").hidden=s.size!=="custom";g("phNBox").hidden=s.mode!=="copies";
 }
 function phLoadFile(f){
   const u=URL.createObjectURL(f),im=new Image();
   im.onload=()=>{
-    const data=phSetBase(im);URL.revokeObjectURL(u);
-    Object.assign(phS.st,{cx:.5,cy:.42,z:.78,bri:0,con:0,lo:0,hi:255});
-    try{localStorage.setItem(phKey()+"-img",data)}catch(e){toast("الصورة كبيرة للحفظ، تبقى تشتغل بس ما تنحفظ بعد التحديث")}
-    phPut();phRefresh(true);
+    phSetBase(im);URL.revokeObjectURL(u);
+    Object.assign(phS.st,{crops:{},bri:0,con:0,lo:0,hi:255});
+    phSaveImg();phPut();phRefresh(true);phSaveSoon();
   };
   im.onerror=()=>{URL.revokeObjectURL(u);toast("ما قدرت أفتح هذي الصورة")};
   im.src=u;
@@ -7025,6 +7077,7 @@ function phLoadFile(f){
 function phRestore(){
   if(phS.restored)return;phS.restored=true;
   try{const s=JSON.parse(localStorage.getItem(phKey())||"null");if(s&&s.st)Object.assign(phS.st,s.st)}catch(e){}
+  if(!phS.st.crops)phS.st.crops={};
   phPut();
   let d=null;try{d=localStorage.getItem(phKey()+"-img")}catch(e){}
   if(d){const im=new Image();im.onload=()=>{phSetBase(im);phRefresh(true)};im.src=d}
@@ -7046,10 +7099,12 @@ async function phFace(){
   const c=phBaseCanvas();
   try{
     const f=await new FaceDetector({fastMode:true,maxDetectedFaces:1}).detect(c);
-    if(!f.length){toast("ما لكيت وجه بالصورة، حرّك الإطار يدوي");return}
-    const b=f[0].boundingBox,W=c.width,H=c.height;
-    Object.assign(phS.st,{cx:(b.x+b.width/2)/W,cy:(b.y+b.height*.5)/H,z:Math.min(1,Math.max(.3,b.height*1.75/H))});
-    phPut();phRefresh(false);toast("تم التمركز على الوجه");
+    if(!f.length){toast("ما لكيت وجه بالصورة، اقص يدوي");return}
+    const b=f[0].boundingBox,W=c.width,H=c.height,r=phRatio();
+    let h=Math.min(H,b.height*1.75),w=h*r;if(w>W){w=W;h=w/r}
+    const x=phClamp(b.x+b.width/2-w/2,0,W-w),y=phClamp(b.y+b.height*.5-h/2,0,H-h);
+    phS.st.crops[phS.st.size]={x:x/W,y:y/H,w:w/W,h:h/H};
+    phDraw();phSaveSoon();toast("تم التمركز على الوجه");
   }catch(e){toast("ما قدرت أتمركز تلقائي")}
 }
 async function phPdfFile(){
@@ -7079,20 +7134,37 @@ function phWire(ov){
   g("phClose").onclick=()=>{ov.hidden=true};
   g("phPick").onclick=()=>g("phFile").click();
   g("phFile").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)phLoadFile(f)};
-  ["phSize","phCW","phCH","phMode","phN","phBg","phTol","phBri","phCon","phCut","phSharp","phZoom"].forEach(id=>{const el=g(id);el.oninput=el.onchange=()=>{phSync();phRefresh(true)}});
+  ["phSize","phCW","phCH","phMode","phN","phBg","phTol","phBri","phCon","phCut","phSharp"].forEach(id=>{const el=g(id);el.oninput=el.onchange=()=>{phSync();phRefresh(true)}});
+  g("phLock").onchange=()=>{
+    phS.st.lock=g("phLock").checked;
+    if(phS.st.lock&&phS.work)phS.st.crops[phS.st.size]=phFitRect(phRatio());
+    phDraw();phSaveSoon();
+  };
+  g("phFitBtn").onclick=()=>{if(!phS.work)return;phS.st.crops[phS.st.size]=phFitRect(phRatio());phDraw();phSaveSoon()};
+  g("phFullBtn").onclick=()=>{delete phS.st.crops[phS.st.size];phDraw();phSaveSoon()};
+  g("phCopyBtn").onclick=()=>{
+    const c=phCurCrop();if(!c){toast("اقص أول، أو الصورة كاملة");return}
+    PH_TPL.forEach(k=>{phS.st.crops[k]=Object.assign({},c)});
+    phDraw();phSaveSoon();toast("تم نسخ القص لكل المقاسات (يتطبق بالمقاس المختار)");
+  };
+  g("phRotL").onclick=()=>phRotate(-1);
+  g("phRotR").onclick=()=>phRotate(1);
   g("phAuto").onclick=phAuto;
   if(g("phFace"))g("phFace").onclick=phFace;
   g("phPrint").onclick=phPrint;
   g("phPdf").onclick=phPdfFile;
-  const stg=g("phStage");let drag=null;
-  stg.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};try{stg.setPointerCapture(e.pointerId)}catch(_){}};
-  stg.onpointermove=e=>{
-    if(!drag||!phS.work)return;const R=stg.getBoundingClientRect();
-    phS.st.cx=Math.min(1,Math.max(0,phS.st.cx-(e.clientX-drag.x)/R.width));
-    phS.st.cy=Math.min(1,Math.max(0,phS.st.cy-(e.clientY-drag.y)/R.height));
-    drag={x:e.clientX,y:e.clientY};phDraw();phSaveSoon();
+  const stg=g("phStage");let dr=null;
+  stg.onpointerdown=e=>{
+    const t=e.target.closest("[data-h]");if(!t||!phS.work)return;e.preventDefault();
+    dr={k:t.dataset.h,x0:e.clientX,y0:e.clientY,s:Object.assign({x:0,y:0,w:1,h:1},phCurCrop()||{})};
+    try{stg.setPointerCapture(e.pointerId)}catch(_){}
   };
-  stg.onpointerup=stg.onpointercancel=()=>{drag=null};
+  stg.onpointermove=e=>{
+    if(!dr)return;const R=stg.getBoundingClientRect();
+    phS.st.crops[phS.st.size]=phCropMove(dr.k,dr.s,(e.clientX-dr.x0)/R.width,(e.clientY-dr.y0)/R.height);
+    phDraw();phSaveSoon();
+  };
+  stg.onpointerup=stg.onpointercancel=()=>{dr=null};
 }
 function openPh(){
   let ov=document.getElementById("phov");
@@ -7113,12 +7185,24 @@ function openPh(){
       <div class="phcol">
         <h4>✂️ القص والتحرير</h4>
         <div class="phempty" id="phEmpty">📷 اختار صورة الطالب من الجهاز أو التقطها بالكاميرا. أفضل نتيجة: صورة مواجهة وخلفية فاتحة موحدة.</div>
-        <div class="phstage" id="phStage" hidden><canvas id="phCv"></canvas><div class="phframe" id="phFrame"></div></div>
-        <p class="phhint">اسحب الصورة لتحريك الوجه داخل الإطار المنقط.</p>
+        <div class="phstage" id="phStage" hidden><canvas id="phCv"></canvas>
+          <div class="phframe" id="phFrame"><div class="phmove" data-h="move"></div>
+            <span class="phh" data-h="nw"></span><span class="phh" data-h="n"></span><span class="phh" data-h="ne"></span><span class="phh" data-h="e"></span><span class="phh" data-h="se"></span><span class="phh" data-h="s"></span><span class="phh" data-h="sw"></span><span class="phh" data-h="w"></span>
+          </div>
+        </div>
+        <div class="phinfo" id="phInfo"></div>
+        <div class="phbtns">
+          <button type="button" id="phFitBtn">⤢ قص تلقائي بالمقاس</button>
+          <button type="button" id="phFullBtn">🖼️ الصورة كما هي</button>
+          <button type="button" id="phCopyBtn">📋 نفس القص لكل المقاسات</button>
+          <button type="button" id="phRotL">↶ تدوير يسار</button>
+          <button type="button" id="phRotR">↷ تدوير يمين</button>
+        </div>
+        <p class="phhint">اسحب المقابض لتغيير القص، أو اسحب داخل الإطار لتحريكه. "الصورة كما هي" يخلي الصورة كاملة بدون قص.</p>
         <div class="phctl">
+          <label><input type="checkbox" id="phLock"> قفل نسبة المقاس (القص يطابق المقاس المختار)</label>
           <label>المقاس <select id="phSize"><option value="4x6">4 × 6 سم</option><option value="35x45">3.5 × 4.5 سم</option><option value="3x4">3 × 4 سم</option><option value="custom">مخصص</option></select></label>
           <span id="phCustom" hidden>عرض <input id="phCW" type="number" min=".5" max="20" step=".5"> × ارتفاع <input id="phCH" type="number" min=".5" max="29" step=".5"> سم</span>
-          <label>تكبير الوجه <input id="phZoom" type="range" min="30" max="100"></label>
           <label><input type="checkbox" id="phBg"> إزالة الخلفية وتبيضها</label>
           <label>حساسية إزالة الخلفية <input id="phTol" type="range" min="5" max="80"></label>
           <label>السطوع <input id="phBri" type="range" min="-60" max="60"></label>
@@ -7131,9 +7215,9 @@ function openPh(){
         <div class="phctl">
           <label>نوع الطباعة <select id="phMode"><option value="tpl">قالب A4 كامل (3 مقاسات بنفس ترتيب الوورد)</option><option value="copies">نسخ متعددة من صورة واحدة</option><option value="single">صورة وحدة</option></select></label>
           <label id="phNBox" hidden>عدد النسخ <input id="phN" type="number" min="0" max="500"> <small>0 = أقصى عدد يتسع بالورقة</small></label>
-          <label><input type="checkbox" id="phCut"> خطوط القص حول كل صورة</label>
+          <label><input type="checkbox" id="phCut"> خطوط القص حول كل خانة</label>
         </div>
-        <p class="phhint">قالب الوورد: مقاس 4×6 ثم 3.5×4.5 ثم 3×4، كل مقاس بصفحة A4 (صورة فوق، وأربع تحتها). المقاس المختار فوق يحدد الإطار فقط.</p>
+        <p class="phhint">قالب الوورد: مقاس 4×6 ثم 3.5×4.5 ثم 3×4، كل مقاس بصفحة A4 (صورة فوق، وأربع تحتها). كل مقاس يأخذ قصه الخاص من المحرر.</p>
         <div class="phprev" id="phPrev"></div>
       </div>
     </div>
