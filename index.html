@@ -444,6 +444,9 @@ body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-a
 .phh[data-h=s]{left:50%;bottom:6px;transform:translateX(-50%);cursor:ns-resize}
 .phh[data-h=e]{right:6px;top:50%;transform:translateY(-50%);cursor:ew-resize}
 .phh[data-h=w]{left:6px;top:50%;transform:translateY(-50%);cursor:ew-resize}
+.phtips{margin:8px 0;font-size:13px;background:#f3f7fb;border-radius:8px;padding:6px 10px}
+.phtips summary{cursor:pointer;color:#1f5f8b;font-weight:bold}
+.phtips li{margin:4px 0}
 .phinfo{font-size:12px;color:#334;margin:8px 0 4px;min-height:16px}
 .phbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .phbtns button{background:#e8f0f7;color:#1f5f8b}
@@ -749,7 +752,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 105</span>
+    <span class="ver" id="ver">الإصدار 106</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -7293,6 +7296,15 @@ function openPh(){
           <button type="button" id="phRotL">↶ تدوير يسار</button>
           <button type="button" id="phRotR">↷ تدوير يمين</button>
         </div>
+        <details class="phtips"><summary>📋 شروط صورة المعاملة (اضغط للعرض)</summary>
+          <ul>
+            <li>صورة حديثة، مواجهة للكاميرا، والوجه مكشوف وواضح.</li>
+            <li>خلفية فاتحة وموحدة، وإضاءة متساوية بدون ظل على الوجه.</li>
+            <li>الرأس والكتفين داخل الإطار، والعينان بنفس المستوى تقريباً.</li>
+            <li>المقاسات: 4×6 سم، 3.5×4.5 سم، 3×4 سم، حسب طلب الجهة.</li>
+            <li>الملابس والغطاء حسب تعليمات المدرسة أو الجهة المعنية، والصورة لازم تكون فعلية وغير معدّلة.</li>
+          </ul>
+        </details>
         <p class="phhint">اسحب المقابض لتغيير القص، أو اسحب داخل الإطار لتحريكه. "الصورة كما هي" يخلي الصورة كاملة بدون قص.</p>
         <div class="phctl">
           <label><input type="checkbox" id="phLock"> قفل نسبة المقاس (القص يطابق المقاس المختار)</label>
