@@ -752,7 +752,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 106</span>
+    <span class="ver" id="ver">الإصدار 107</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6927,6 +6927,43 @@ function phMask(){
     if(x>0)seed(p-1);if(x<W-1)seed(p+1);if(y>0)seed(p-W);if(y<H-1)seed(p+W)}
   phS.mask=bg;phS.maskKey=key;return bg;
 }
+let phSegP=null;
+const PH_SEG_BASE="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/";
+function phSegmenter(){
+  if(phSegP)return phSegP;
+  phSegP=new Promise((resolve,reject)=>{
+    const go=()=>{try{const seg=new SelfieSegmentation({locateFile:f=>PH_SEG_BASE+f});seg.setOptions({modelSelection:1});resolve(seg)}catch(e){reject(e)}};
+    if(window.SelfieSegmentation)return go();
+    const s=document.createElement("script");s.src=PH_SEG_BASE+"selfie_segmentation.js";s.onload=go;s.onerror=()=>reject(new Error("seg-load"));document.head.append(s);
+  });
+  phSegP.catch(()=>{phSegP=null});
+  return phSegP;
+}
+function phEnsurePerson(){
+  if(!phS.base)return Promise.resolve(false);
+  const id=phS.baseId;
+  if(phS.person&&phS.personId===id)return Promise.resolve(true);
+  if(phS.personP&&phS.personPId===id)return phS.personP;
+  phS.personPId=id;
+  const work=(async()=>{
+    const seg=await phSegmenter();
+    const c=phBaseCanvas(),W=c.width,H=c.height;
+    let last=null;seg.onResults(r=>{last=r});
+    await seg.send({image:c});
+    if(!last||!last.segmentationMask)return false;
+    const mc=document.createElement("canvas");mc.width=W;mc.height=H;
+    const x=mc.getContext("2d");x.drawImage(last.segmentationMask,0,0,W,H);
+    const d=x.getImageData(0,0,W,H).data,N=W*H;
+    let amin=255,amax=0;for(let p=0;p<N;p++){const a=d[p*4+3];if(a<amin)amin=a;if(a>amax)amax=a}
+    const useAlpha=amax-amin>20,out=new Float32Array(N);
+    for(let p=0;p<N;p++)out[p]=(useAlpha?d[p*4+3]:d[p*4])/255;
+    if(id!==phS.baseId)return false;
+    phS.person=out;phS.personId=id;
+    return true;
+  })();
+  phS.personP=Promise.race([work,new Promise(r=>setTimeout(()=>r(false),45000))]).catch(()=>false);
+  return phS.personP;
+}
 function phBuild(){
   const b=phS.base;if(!b)return null;
   const st=phS.st,W=b.width,H=b.height,N=W*H,s=b.data;
@@ -6936,8 +6973,12 @@ function phBuild(){
   const span=Math.max(1,st.hi-st.lo);
   let al=null;
   if(st.bg){
-    const m=phMask(),a0=new Float32Array(N);
-    for(let p=0;p<N;p++)a0[p]=m[p]?0:1;
+    const a0=new Float32Array(N);
+    if(phS.person&&phS.personId===phS.baseId){
+      for(let p=0;p<N;p++){const t=Math.min(1,Math.max(0,(phS.person[p]-.3)/.4));a0[p]=t*t*(3-2*t)}
+    }else{
+      const m=phMask();for(let p=0;p<N;p++)a0[p]=m[p]?0:1;
+    }
     al=new Float32Array(N);
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){
       let t=0,k=0;
@@ -7021,7 +7062,7 @@ function phSetBase(im){
   const c=document.createElement("canvas");c.width=Math.round(w0*k);c.height=Math.round(h0*k);
   c.getContext("2d").drawImage(im,0,0,c.width,c.height);
   phS.base=c.getContext("2d").getImageData(0,0,c.width,c.height);
-  phS.mask=null;
+  phS.mask=null;phS.baseId=(phS.baseId||0)+1;phS.person=null;
 }
 function phRotate(dir){
   if(!phS.base)return;
@@ -7029,7 +7070,7 @@ function phRotate(dir){
   const dst=document.createElement("canvas");dst.width=b.height;dst.height=b.width;const x=dst.getContext("2d");
   if(dir>0){x.translate(dst.width,0);x.rotate(Math.PI/2)}else{x.translate(0,dst.height);x.rotate(-Math.PI/2)}
   x.drawImage(src,0,0);
-  phS.base=x.getImageData(0,0,dst.width,dst.height);phS.mask=null;phS.st.crops={};
+  phS.base=x.getImageData(0,0,dst.width,dst.height);phS.mask=null;phS.baseId=(phS.baseId||0)+1;phS.person=null;phS.st.crops={};
   phSaveImg();phRefresh(true);
 }
 function phDraw(){
@@ -7049,7 +7090,13 @@ function phInfo(){
   const dpi=Math.round(25.4*Math.max(pw/d.w,ph/d.h));
   el.innerHTML=(c?"قص يدوي":"الصورة كما هي (بدون قص)")+" · دقة الطباعة التقريبية: "+dpi+" dpi"+(dpi<200?' <b class="phwarn">⚠️ قليلة، استخدم صورة أكبر</b>':"");
 }
-function phRefresh(full){clearTimeout(phRT);phRT=setTimeout(()=>{if(full||!phS.work)phS.work=phBuild();phDraw();phSaveSoon()},30)}
+function phRefresh(full){clearTimeout(phRT);phRT=setTimeout(async()=>{
+  if(full&&phS.base&&phS.st.bg&&!(phS.person&&phS.personId===phS.baseId)){
+    toast("جاري إزالة الخلفية بالذكاء الاصطناعي...");
+    await phEnsurePerson();
+  }
+  if(full||!phS.work)phS.work=phBuild();phDraw();phSaveSoon();
+},30)}
 function phPreviewSoon(){clearTimeout(phPT);phPT=setTimeout(phPreviewNow,160)}
 function phPreviewNow(){
   const box=document.getElementById("phPrev");if(!box)return;box.innerHTML="";
@@ -7188,7 +7235,7 @@ function phDownloadPhoto(){
 function phClearPhoto(){
   if(!phS.base&&!phS.work){toast("ما فيه صورة أصلاً");return}
   if(!confirm("تمسح الصورة من المتصفح؟ ما ترجع إلا برفعها مرة ثانية"))return;
-  phS.base=null;phS.work=null;phS.mask=null;phS.st.crops={};
+  phS.base=null;phS.work=null;phS.mask=null;phS.person=null;phS.baseId=(phS.baseId||0)+1;phS.st.crops={};
   try{localStorage.removeItem(phKey()+"-img")}catch(e){}
   phSaveSoon();phDraw();toast("تم مسح الصورة");
 }
@@ -7311,7 +7358,7 @@ function openPh(){
           <label>المقاس <select id="phSize"><option value="4x6">4 × 6 سم</option><option value="35x45">3.5 × 4.5 سم</option><option value="3x4">3 × 4 سم</option><option value="custom">مخصص</option></select></label>
           <span id="phCustom" hidden>عرض <input id="phCW" type="number" min=".5" max="20" step=".5"> × ارتفاع <input id="phCH" type="number" min=".5" max="29" step=".5"> سم</span>
           <label><input type="checkbox" id="phBg"> إزالة الخلفية وتبيضها</label>
-          <label>حساسية إزالة الخلفية <input id="phTol" type="range" min="5" max="80"></label>
+          <label>حساسية إزالة الخلفية (للطريقة الاحتياطية) <input id="phTol" type="range" min="5" max="80"></label>
           <label>السطوع <input id="phBri" type="range" min="-60" max="60"></label>
           <label>التباين <input id="phCon" type="range" min="-60" max="60"></label>
           <label><input type="checkbox" id="phSharp"> تحديد الصورة (حدة)</label>
