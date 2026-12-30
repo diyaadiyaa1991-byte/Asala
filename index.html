@@ -416,6 +416,32 @@ body.orprint .orfull:not([hidden]){position:static!important;background:#fff!imp
 body.orprint .noprint{display:none!important}
 body.orprint .orpages{padding:0;gap:0;display:block}
 body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-after:page;width:210mm;height:297mm;padding:9mm 9mm}
+.phfull{position:fixed;inset:0;z-index:80;background:#eef2f6;overflow:auto;font-family:"Amiri","Noto Naskh Arabic",serif;direction:rtl}
+.phfull[hidden]{display:none}
+.phbar{position:sticky;top:0;z-index:2;background:#1f5f8b;color:#fff;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;font:14px system-ui,sans-serif}
+.phbar button{font:inherit;font-size:13px;border:0;border-radius:7px;padding:6px 10px;background:#fff;color:#1f5f8b;cursor:pointer}
+.phwrap{display:flex;flex-wrap:wrap;gap:14px;padding:14px;font:14px system-ui,sans-serif;color:#1d2a36}
+.phcol{flex:1 1 320px;min-width:0;background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.phcol h4{margin:0 0 8px;font-size:15px}
+.phctl label{display:block;margin:7px 0;font-size:13px}
+.phctl input[type=number]{width:70px;font:inherit}
+.phctl input[type=range]{width:60%;vertical-align:middle}
+.phctl select{font:inherit;max-width:100%}
+.phhint{font-size:12px;color:#56697a;margin:6px 0}
+.phempty{padding:40px 12px;text-align:center;color:#56697a;border:2px dashed #b6c6d4;border-radius:10px;line-height:1.7}
+.phstage{position:relative;display:inline-block;max-width:100%;touch-action:none;cursor:move;user-select:none;background:#dfe6ee;border-radius:10px;overflow:hidden;line-height:0}
+.phstage canvas{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
+.phframe{position:absolute;border:2px dashed #1f5f8b;box-shadow:0 0 0 9999px rgba(255,255,255,.55);pointer-events:none}
+.phframe::after{content:"";position:absolute;left:18%;right:18%;top:12%;bottom:28%;border:2px dashed rgba(31,95,139,.7);border-radius:50%}
+.phprev{display:flex;flex-direction:column;align-items:center;gap:10px;max-height:70vh;overflow:auto;background:#e4eaf1;border-radius:10px;padding:10px}
+.phprev canvas{width:min(100%,360px);height:auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2);display:block}
+.phsheet{display:none}
+body.phprint > *:not(#phov){display:none!important}
+body.phprint #phov{position:static!important;background:#fff!important;overflow:visible!important;display:block!important;z-index:auto!important}
+body.phprint #phov .noprint{display:none!important}
+body.phprint #phov .phsheet{display:block!important}
+body.phprint #phov .phsheet img{display:block;width:210mm;height:297mm;margin:0;page-break-after:always;break-after:page}
+.phfull [hidden]{display:none!important}
 /* ===== سجل السيطرة: الصفحة الرئيسية بالبطاقات ===== */
 .sc-top{position:sticky;top:0;z-index:2;flex-wrap:wrap}
 .sc-sp{flex:1}
@@ -691,6 +717,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="g" id="bMic">🎤 إملاء صوتي</button>
     <button class="g" id="bCmds" title="كل أوامر الصوت والرموز">📋 أوامر الصوت</button>
     <button class="g" id="bOral" title="سجل الامتحان الشفوي">📋 الشفوي</button>
+    <button class="g" id="bPhoto" title="صور المعاملة: قص، إزالة الخلفية وتبيضها، قالب A4، PDF وطباعة">📷 صور المعاملة</button>
     <button class="g" id="bRes" title="جدول النتائج">📊 النتائج</button>
     <button class="g" id="bMinutes" title="محضر تصحيح وتدقيق الدفاتر">📝 محضر الامتحانات</button>
     <button class="g" id="bSC" title="سجل السيطرة الامتحانية">📑 سجل السيطرة</button>
@@ -709,7 +736,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 101</span>
+    <span class="ver" id="ver">الإصدار 102</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -6831,6 +6858,292 @@ async function orPdfFile(){
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="الشفوي.pdf";document.body.append(a);a.click();setTimeout(()=>a.remove(),500);
 }
 
+/* ===== صور المعاملة: قص + إزالة الخلفية + قالب A4 + PDF + طباعة ===== */
+const PH_SZ={"4x6":{w:40,h:60,n:"4 × 6 سم"},"35x45":{w:35,h:45,n:"3.5 × 4.5 سم"},"3x4":{w:30,h:40,n:"3 × 4 سم"}};
+const PH_TPL=["4x6","35x45","3x4"];
+const PH_K=300/25.4;
+const phS={base:null,work:null,mask:null,maskKey:"",restored:false,st:{cx:.5,cy:.42,z:.78,size:"4x6",cw:4,ch:6,mode:"tpl",bg:true,tol:28,bri:0,con:0,lo:0,hi:255,cut:true,sharp:true,n:0}};
+let phRT=0,phPT=0,phST=0;
+const phKey=()=>(typeof KEY!=="undefined"?KEY:"asala")+"-ph";
+function phDim(){const s=phS.st;if(s.size==="custom")return{w:s.cw*10,h:s.ch*10};return PH_SZ[s.size]||PH_SZ["4x6"]}
+function phCrop(W,H,r){
+  const st=phS.st;let h=st.z*H,w=h*r;
+  if(w>W){w=W;h=w/r}
+  if(h>H){h=H;w=h*r}
+  const cx=Math.min(Math.max(st.cx*W,w/2),W-w/2),cy=Math.min(Math.max(st.cy*H,h/2),H-h/2);
+  return{x:cx-w/2,y:cy-h/2,w,h};
+}
+function phMask(){
+  const b=phS.base,W=b.width,H=b.height,d=b.data,N=W*H;
+  const key=phS.st.tol+"|"+W+"x"+H;
+  if(phS.mask&&phS.maskKey===key)return phS.mask;
+  let r=0,g=0,bl=0,n=0;
+  const add=p=>{const i=p*4;r+=d[i];g+=d[i+1];bl+=d[i+2];n++};
+  for(let x=0;x<W;x++){add(x);add((H-1)*W+x)}
+  for(let y=1;y<H-1;y++){add(y*W);add(y*W+W-1)}
+  r/=n;g/=n;bl/=n;
+  const thr=phS.st.tol*3.2,thr2=thr*thr;
+  const bg=new Uint8Array(N),q=new Int32Array(N);let qh=0,qt=0;
+  const isBg=p=>{const i=p*4,dr=d[i]-r,dg=d[i+1]-g,db=d[i+2]-bl;return dr*dr+dg*dg+db*db<=thr2};
+  const seed=p=>{if(!bg[p]&&isBg(p)){bg[p]=1;q[qt++]=p}};
+  for(let x=0;x<W;x++){seed(x);seed((H-1)*W+x)}
+  for(let y=0;y<H;y++){seed(y*W);seed(y*W+W-1)}
+  while(qh<qt){const p=q[qh++],x=p%W,y=(p-x)/W;
+    if(x>0)seed(p-1);if(x<W-1)seed(p+1);if(y>0)seed(p-W);if(y<H-1)seed(p+W)}
+  phS.mask=bg;phS.maskKey=key;return bg;
+}
+function phBuild(){
+  const b=phS.base;if(!b)return null;
+  const st=phS.st,W=b.width,H=b.height,N=W*H,s=b.data;
+  const c=document.createElement("canvas");c.width=W;c.height=H;
+  const cx=c.getContext("2d"),od=cx.createImageData(W,H),o=od.data;
+  const f=(259*(st.con+255))/(255*(259-st.con));
+  const span=Math.max(1,st.hi-st.lo);
+  let al=null;
+  if(st.bg){
+    const m=phMask(),a0=new Float32Array(N);
+    for(let p=0;p<N;p++)a0[p]=m[p]?0:1;
+    al=new Float32Array(N);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      let t=0,k=0;
+      for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=H)continue;
+        for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=W)continue;t+=a0[yy*W+xx];k++}}
+      al[y*W+x]=t/k;
+    }
+  }
+  const cl=v=>v<0?0:v>255?255:v;
+  for(let p=0,i=0;p<N;p++,i+=4){
+    let r=(s[i]-st.lo)*255/span,g=(s[i+1]-st.lo)*255/span,bl=(s[i+2]-st.lo)*255/span;
+    r=cl(f*(r-128)+128+st.bri);g=cl(f*(g-128)+128+st.bri);bl=cl(f*(bl-128)+128+st.bri);
+    if(al){const a=al[p];r=r*a+255*(1-a);g=g*a+255*(1-a);bl=bl*a+255*(1-a)}
+    o[i]=r;o[i+1]=g;o[i+2]=bl;o[i+3]=255;
+  }
+  if(st.sharp&&W>2&&H>2){
+    const src=new Uint8ClampedArray(o);
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const p=(y*W+x)*4;
+      for(let k=0;k<3;k++)o[p+k]=5*src[p+k]-src[p-4+k]-src[p+4+k]-src[p-W*4+k]-src[p+W*4+k];
+    }
+  }
+  cx.putImageData(od,0,0);
+  return c;
+}
+function phPages(sc,quiet){
+  const work=phS.work;if(!work)return[];
+  const st=phS.st,K=PH_K*sc,W=work.width,H=work.height,pw=Math.round(210*K),ph=Math.round(297*K);
+  const pages=[];
+  const newPage=()=>{const c=document.createElement("canvas");c.width=pw;c.height=ph;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,pw,ph);x.imageSmoothingQuality="high";const pg={c,x};pages.push(pg);return pg};
+  const photo=(pg,mx,my,wm,hm)=>{
+    const cr=phCrop(W,H,wm/hm);
+    pg.x.drawImage(work,cr.x,cr.y,cr.w,cr.h,mx*K,my*K,wm*K,hm*K);
+    if(st.cut){
+      const L=3.5,O=1;pg.x.strokeStyle="#777";pg.x.lineWidth=Math.max(1,.15*K);pg.x.beginPath();
+      [[mx,my,-1,-1],[mx+wm,my,1,-1],[mx,my+hm,-1,1],[mx+wm,my+hm,1,1]].forEach(([x0,y0,dx,dy])=>{
+        pg.x.moveTo((x0+dx*O)*K,y0*K);pg.x.lineTo((x0+dx*(O+L))*K,y0*K);
+        pg.x.moveTo(x0*K,(y0+dy*O)*K);pg.x.lineTo(x0*K,(y0+dy*(O+L))*K);
+      });
+      pg.x.stroke();
+    }
+  };
+  if(st.mode==="tpl"){
+    PH_TPL.forEach(k=>{
+      const z=PH_SZ[k],pg=newPage(),gap=10,y0=(297-(2*z.h+gap))/2;
+      pg.x.fillStyle="#555";pg.x.textAlign="center";pg.x.font=Math.round(3.2*K)+"px sans-serif";
+      pg.x.fillText(z.n,pw/2,(y0-6)*K);
+      photo(pg,(210-z.w)/2,y0,z.w,z.h);
+      const xs=(210-(4*z.w+3*gap))/2;
+      for(let i=0;i<4;i++)photo(pg,xs+i*(z.w+gap),y0+z.h+gap,z.w,z.h);
+    });
+    return pages;
+  }
+  const d=phDim();
+  if(d.w>205||d.h>290){if(!quiet)toast("المقاس أكبر من ورقة A4");return[]}
+  if(st.mode==="single"){const pg=newPage();photo(pg,(210-d.w)/2,(297-d.h)/2,d.w,d.h);return pages}
+  const gap=8,cols=Math.max(1,Math.floor((210+gap)/(d.w+gap))),rows=Math.max(1,Math.floor((297+gap)/(d.h+gap)));
+  const per=cols*rows,n=st.n>0?Math.min(500,st.n):per;
+  const sx=(210-(cols*d.w+(cols-1)*gap))/2,sy=(297-(rows*d.h+(rows-1)*gap))/2;
+  let pg=null;
+  for(let i=0;i<n;i++){
+    if(i%per===0)pg=newPage();
+    const r=Math.floor((i%per)/cols),c=(i%per)%cols;
+    photo(pg,sx+c*(d.w+gap),sy+r*(d.h+gap),d.w,d.h);
+  }
+  return pages;
+}
+function phBaseCanvas(){const c=document.createElement("canvas");c.width=phS.base.width;c.height=phS.base.height;c.getContext("2d").putImageData(phS.base,0,0);return c}
+function phSetBase(im){
+  const w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height,k=Math.min(1,1100/Math.max(w0,h0));
+  const c=document.createElement("canvas");c.width=Math.round(w0*k);c.height=Math.round(h0*k);
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+  phS.base=c.getContext("2d").getImageData(0,0,c.width,c.height);
+  phS.mask=null;
+  return c.toDataURL("image/jpeg",.9);
+}
+function phDraw(){
+  const w=phS.work,empty=document.getElementById("phEmpty"),stg=document.getElementById("phStage"),cv=document.getElementById("phCv"),fr=document.getElementById("phFrame");
+  if(!w){empty.hidden=false;stg.hidden=true;phPreviewSoon();return}
+  empty.hidden=true;stg.hidden=false;
+  cv.width=w.width;cv.height=w.height;cv.getContext("2d").drawImage(w,0,0);
+  const d=phDim(),c=phCrop(w.width,w.height,d.w/d.h);
+  fr.style.left=(c.x/w.width*100)+"%";fr.style.top=(c.y/w.height*100)+"%";
+  fr.style.width=(c.w/w.width*100)+"%";fr.style.height=(c.h/w.height*100)+"%";
+  phPreviewSoon();
+}
+function phRefresh(full){clearTimeout(phRT);phRT=setTimeout(()=>{if(full||!phS.work)phS.work=phBuild();phDraw();phSaveSoon()},30)}
+function phPreviewSoon(){clearTimeout(phPT);phPT=setTimeout(phPreviewNow,160)}
+function phPreviewNow(){
+  const box=document.getElementById("phPrev");if(!box)return;box.innerHTML="";
+  if(!phS.work){box.innerHTML='<p class="phhint">المعاينة تظهر بعد اختيار الصورة</p>';return}
+  phPages(.3,true).forEach(p=>box.append(p.c));
+}
+function phSaveSoon(){clearTimeout(phST);phST=setTimeout(()=>{try{localStorage.setItem(phKey(),JSON.stringify({st:phS.st}))}catch(e){}},300)}
+function phPut(){
+  const s=phS.st,g=id=>document.getElementById(id);
+  g("phSize").value=s.size;g("phCW").value=s.cw;g("phCH").value=s.ch;g("phCustom").hidden=s.size!=="custom";
+  g("phMode").value=s.mode;g("phN").value=s.n;g("phNBox").hidden=s.mode!=="copies";
+  g("phBg").checked=s.bg;g("phTol").value=s.tol;g("phBri").value=s.bri;g("phCon").value=s.con;
+  g("phCut").checked=s.cut;g("phSharp").checked=s.sharp;g("phZoom").value=Math.round(s.z*100);
+}
+function phSync(){
+  const s=phS.st,g=id=>document.getElementById(id);
+  s.size=g("phSize").value;s.cw=Math.min(20,Math.max(.5,+g("phCW").value||4));s.ch=Math.min(29,Math.max(.5,+g("phCH").value||6));
+  s.mode=g("phMode").value;s.n=Math.min(500,Math.max(0,Math.floor(+g("phN").value||0)));
+  s.bg=g("phBg").checked;s.tol=+g("phTol").value;s.bri=+g("phBri").value;s.con=+g("phCon").value;
+  s.cut=g("phCut").checked;s.sharp=g("phSharp").checked;s.z=Math.min(1,Math.max(.3,+g("phZoom").value/100));
+  g("phCustom").hidden=s.size!=="custom";g("phNBox").hidden=s.mode!=="copies";
+}
+function phLoadFile(f){
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{
+    const data=phSetBase(im);URL.revokeObjectURL(u);
+    Object.assign(phS.st,{cx:.5,cy:.42,z:.78,bri:0,con:0,lo:0,hi:255});
+    try{localStorage.setItem(phKey()+"-img",data)}catch(e){toast("الصورة كبيرة للحفظ، تبقى تشتغل بس ما تنحفظ بعد التحديث")}
+    phPut();phRefresh(true);
+  };
+  im.onerror=()=>{URL.revokeObjectURL(u);toast("ما قدرت أفتح هذي الصورة")};
+  im.src=u;
+}
+function phRestore(){
+  if(phS.restored)return;phS.restored=true;
+  try{const s=JSON.parse(localStorage.getItem(phKey())||"null");if(s&&s.st)Object.assign(phS.st,s.st)}catch(e){}
+  phPut();
+  let d=null;try{d=localStorage.getItem(phKey()+"-img")}catch(e){}
+  if(d){const im=new Image();im.onload=()=>{phSetBase(im);phRefresh(true)};im.src=d}
+  else phDraw();
+}
+function phAuto(){
+  if(!phS.base){toast("اختر صورة أول");return}
+  const d=phS.base.data,h=new Uint32Array(256);let n=0;
+  for(let i=0;i<d.length;i+=4){h[(d[i]*.3+d[i+1]*.59+d[i+2]*.11)|0]++;n++}
+  let acc=0,lo=0,hi=255;
+  for(let v=0;v<256;v++){acc+=h[v];if(acc>=n*.01){lo=v;break}}
+  acc=0;for(let v=255;v>=0;v--){acc+=h[v];if(acc>=n*.01){hi=v;break}}
+  if(hi-lo<30){toast("تباين الصورة قليل، ما فيه شي أحسن");return}
+  Object.assign(phS.st,{lo,hi,bri:0,con:0});phPut();phRefresh(true);
+  toast("تم التحسين التلقائي");
+}
+async function phFace(){
+  if(!phS.base||!("FaceDetector" in window)){toast("التمركز التلقائي ما يشتغل بهذا المتصفح");return}
+  const c=phBaseCanvas();
+  try{
+    const f=await new FaceDetector({fastMode:true,maxDetectedFaces:1}).detect(c);
+    if(!f.length){toast("ما لكيت وجه بالصورة، حرّك الإطار يدوي");return}
+    const b=f[0].boundingBox,W=c.width,H=c.height;
+    Object.assign(phS.st,{cx:(b.x+b.width/2)/W,cy:(b.y+b.height*.5)/H,z:Math.min(1,Math.max(.3,b.height*1.75/H))});
+    phPut();phRefresh(false);toast("تم التمركز على الوجه");
+  }catch(e){toast("ما قدرت أتمركز تلقائي")}
+}
+async function phPdfFile(){
+  if(!phS.work){toast("اختر صورة أول");return}
+  const pages=phPages(1);if(!pages.length)return;
+  const {jsPDF}=window.jspdf;
+  const pdf=new jsPDF({unit:"mm",format:"a4",orientation:"portrait",compress:true});
+  pages.forEach((p,i)=>{if(i)pdf.addPage();pdf.addImage(p.c.toDataURL("image/jpeg",.92),"JPEG",0,0,210,297)});
+  const blob=pdf.output("blob");const file=new File([blob],"صور-المعاملة.pdf",{type:"application/pdf"});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"صور المعاملة"});return}}catch(e){}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="صور-المعاملة.pdf";document.body.append(a);a.click();setTimeout(()=>a.remove(),500);
+}
+async function phPrint(){
+  if(!phS.work){toast("اختر صورة أول");return}
+  const pages=phPages(1);if(!pages.length)return;
+  const sh=document.getElementById("phSheet");sh.innerHTML="";
+  const imgs=pages.map(p=>{const im=new Image();im.src=p.c.toDataURL("image/jpeg",.92);sh.append(im);return im});
+  await Promise.all(imgs.map(im=>im.decode?im.decode().catch(()=>{}):null));
+  if(!document.getElementById("phPg")){const st=document.createElement("style");st.id="phPg";st.textContent="@page{size:A4 portrait;margin:0}";document.head.append(st)}
+  document.body.classList.add("phprint");
+  const done=()=>{document.body.classList.remove("phprint");sh.innerHTML="";window.removeEventListener("afterprint",done)};
+  window.addEventListener("afterprint",done);
+  setTimeout(()=>window.print(),80);
+}
+function phWire(ov){
+  const g=id=>document.getElementById(id);
+  g("phClose").onclick=()=>{ov.hidden=true};
+  g("phPick").onclick=()=>g("phFile").click();
+  g("phFile").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)phLoadFile(f)};
+  ["phSize","phCW","phCH","phMode","phN","phBg","phTol","phBri","phCon","phCut","phSharp","phZoom"].forEach(id=>{const el=g(id);el.oninput=el.onchange=()=>{phSync();phRefresh(true)}});
+  g("phAuto").onclick=phAuto;
+  if(g("phFace"))g("phFace").onclick=phFace;
+  g("phPrint").onclick=phPrint;
+  g("phPdf").onclick=phPdfFile;
+  const stg=g("phStage");let drag=null;
+  stg.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};try{stg.setPointerCapture(e.pointerId)}catch(_){}};
+  stg.onpointermove=e=>{
+    if(!drag||!phS.work)return;const R=stg.getBoundingClientRect();
+    phS.st.cx=Math.min(1,Math.max(0,phS.st.cx-(e.clientX-drag.x)/R.width));
+    phS.st.cy=Math.min(1,Math.max(0,phS.st.cy-(e.clientY-drag.y)/R.height));
+    drag={x:e.clientX,y:e.clientY};phDraw();phSaveSoon();
+  };
+  stg.onpointerup=stg.onpointercancel=()=>{drag=null};
+}
+function openPh(){
+  let ov=document.getElementById("phov");
+  if(!ov){
+    ov=document.createElement("div");ov.id="phov";ov.className="phfull";document.body.append(ov);
+    const hasFD="FaceDetector" in window;
+    ov.innerHTML=`
+    <div class="phbar noprint"><b>📷 صور المعاملة</b>
+      <button type="button" id="phPick">📁 اختيار أو التقاط صورة</button>
+      <input type="file" id="phFile" accept="image/*" hidden>
+      <button type="button" id="phAuto">⚡ تحسين تلقائي</button>
+      ${hasFD?'<button type="button" id="phFace">🎯 تمركز على الوجه</button>':''}
+      <button type="button" id="phPrint">🖨️ طباعة</button>
+      <button type="button" id="phPdf">📄 PDF</button>
+      <button type="button" id="phClose">✖ إغلاق</button>
+    </div>
+    <div class="phwrap noprint">
+      <div class="phcol">
+        <h4>✂️ القص والتحرير</h4>
+        <div class="phempty" id="phEmpty">📷 اختار صورة الطالب من الجهاز أو التقطها بالكاميرا. أفضل نتيجة: صورة مواجهة وخلفية فاتحة موحدة.</div>
+        <div class="phstage" id="phStage" hidden><canvas id="phCv"></canvas><div class="phframe" id="phFrame"></div></div>
+        <p class="phhint">اسحب الصورة لتحريك الوجه داخل الإطار المنقط.</p>
+        <div class="phctl">
+          <label>المقاس <select id="phSize"><option value="4x6">4 × 6 سم</option><option value="35x45">3.5 × 4.5 سم</option><option value="3x4">3 × 4 سم</option><option value="custom">مخصص</option></select></label>
+          <span id="phCustom" hidden>عرض <input id="phCW" type="number" min=".5" max="20" step=".5"> × ارتفاع <input id="phCH" type="number" min=".5" max="29" step=".5"> سم</span>
+          <label>تكبير الوجه <input id="phZoom" type="range" min="30" max="100"></label>
+          <label><input type="checkbox" id="phBg"> إزالة الخلفية وتبيضها</label>
+          <label>حساسية إزالة الخلفية <input id="phTol" type="range" min="5" max="80"></label>
+          <label>السطوع <input id="phBri" type="range" min="-60" max="60"></label>
+          <label>التباين <input id="phCon" type="range" min="-60" max="60"></label>
+          <label><input type="checkbox" id="phSharp"> تحديد الصورة (حدة)</label>
+        </div>
+      </div>
+      <div class="phcol">
+        <h4>🧾 الطباعة و PDF على A4</h4>
+        <div class="phctl">
+          <label>نوع الطباعة <select id="phMode"><option value="tpl">قالب A4 كامل (3 مقاسات بنفس ترتيب الوورد)</option><option value="copies">نسخ متعددة من صورة واحدة</option><option value="single">صورة وحدة</option></select></label>
+          <label id="phNBox" hidden>عدد النسخ <input id="phN" type="number" min="0" max="500"> <small>0 = أقصى عدد يتسع بالورقة</small></label>
+          <label><input type="checkbox" id="phCut"> خطوط القص حول كل صورة</label>
+        </div>
+        <p class="phhint">قالب الوورد: مقاس 4×6 ثم 3.5×4.5 ثم 3×4، كل مقاس بصفحة A4 (صورة فوق، وأربع تحتها). المقاس المختار فوق يحدد الإطار فقط.</p>
+        <div class="phprev" id="phPrev"></div>
+      </div>
+    </div>
+    <div class="phsheet" id="phSheet"></div>`;
+    phWire(ov);
+  }
+  ov.hidden=false;
+  phRestore();
+}
+
 /* ===== محضر تصحيح وتدقيق الدفاتر الامتحانية ===== */
 const MH_F=[["ad","ادارة التربية"],["school","ثانوية الرطبة للبنات"],["day",""],["date",""],["subj",""],["cls",""],["year","2025/2026"],["round","الثاني"],["committee",""],["date2",""],["day2",""],["count",""],["participants",""],["examiners",""],["absent",""],["remaining",""],["subj2",""],["cls2",""]];
 const MH_LN=[["ad","ادارة"],["school","الثانوية"],["day","اليوم"],["date","التاريخ"],["subj","المادة"],["cls","الصف"],["year","السنة"],["round","الدور"],["committee","اللجنة"],["date2","تاريخ الاجتماع"],["day2","يوم الاجتماع"],["count","العدد"],["subj2","المادة (فقرة)"],["cls2","الصف (فقرة)"],["participants","المشاركين"],["examiners","الممتحنين"],["absent","الغياب"],["remaining","المتبقي"]];
@@ -7491,6 +7804,7 @@ $("vhelp").onclick=vHelpSheet;
 $("bCmds").onclick=vHelpSheet;
 $("bQuran").onclick=openQuran;
 $("bOral").onclick=openOral;
+$("bPhoto").onclick=openPh;
 
 /* ===== جدول النتائج (EMIS) + كارت الدرجات ===== */
 const RES_IN=[["t1","تشرين الأول"],["t2","تشرين الثاني"],["k1","كانون الأول"],["ns","امتحان نصف السنة"],["sh","شباط"],["ad","آذار"],["ni","نيسان"],["d1","امتحان الدور الأول"],["d2","امتحان الدور الثاني"],["d3","امتحان الدور الثالث"]];
