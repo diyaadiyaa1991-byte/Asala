@@ -782,7 +782,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 110</span>
+    <span class="ver" id="ver">الإصدار 111</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -5912,8 +5912,8 @@ applyTools();
   const $$=id=>document.getElementById(id);
   const SECS={
     write:{groups:[
+      ["📄 ورقة الأسئلة",["@tabslot","@sheet"],true],
       ["📚 المواد",["@subj"],true],
-      ["📄 ورقة الأسئلة",["@sheet"],true],
       ["✍️ الأسئلة والصفحات",["bAddQ","bAddPg","bDelPg","bTwin","bLang","enTpl","bUndo","bRedo"]],
       ["🧮 المعادلات والرموز",["bEq","bChem","sym"]],
       ["🖼️ الجداول والصور والأشكال",["bTbl","bImg","bShape","bFrm","bMic","bCmds","bQuran"]],
@@ -5922,34 +5922,37 @@ applyTools();
       ["🖨️ الطباعة والإرسال",["bPrint","bWord","bWa"]]
     ]},
     admin:{groups:[
-      ["📝 المحاضر والكتب الرسمية",["bMinutes","bSC","bLetter"]],
-      ["📋 الامتحانات والمعاملات",["bOral","bPhoto"]]
-    ]},
-    files:{groups:[["💾 الملف",["bSave","bOpen","bNew"]]]}
+      ["📚 الكتب الرسمية",["modeTabs"],true],
+      ["📜 الكتاب الرسمي",["letterSheet"],true],
+      ["📝 المحاضر",["bMinutes","bSC","bLetter"]],
+      ["📋 الامتحانات والمعاملات",["bOral","bPhoto"]],
+      ["📊 النتائج والخطط والجدول",["bRes","bPlans","bTT"]],
+      ["💾 الملف",["bSave","bOpen","bNew"]]
+    ]}
   };
   const CARDS=[
-    {k:"write",ic:"✏️",t:"كتابة الأسئلة",s:"الخط والهوامش، الرموز والمعادلات، الطباعة PDF، واتساب، الكليشة",sec:"write"},
-    {k:"admin",ic:"🏛️",t:"الإدارة",s:"المحضر، سجل السيطرة، الكتب الرسمية، الشفوي، صور المعاملة",sec:"admin"},
-    {k:"files",ic:"💾",t:"الملف",s:"حفظ الملف، فتح ملف، امتحان جديد",sec:"files"},
-    {k:"res",ic:"📊",t:"النتائج",s:"جدول النتائج وتصديرها",btn:"bRes"},
-    {k:"plans",ic:"📘",t:"الخطط",s:"يومية، أسبوعية، شهرية، فصلية، سنوية",btn:"bPlans"},
-    {k:"tt",ic:"📅",t:"جدول المدرسة",s:"الجدول الأسبوعي",btn:"bTT"}
+    {k:"write",ic:"✏️",t:"كتابة الأسئلة",s:"ورقة الأسئلة، المواد، الخط والهوامش، الرموز والمعادلات، الطباعة PDF، واتساب، الكليشة",sec:"write"},
+    {k:"admin",ic:"🏛️",t:"الإدارة",s:"الكتب الرسمية، المحضر، سجل السيطرة، الشفوي، صور المعاملة، النتائج، الخطط، الجدول، الملف",sec:"admin"}
   ];
   let hidden=new Set();
   try{hidden=new Set(JSON.parse(localStorage.getItem("asala-hub")||"[]"))}catch(e){}
   const saveHub=()=>{try{localStorage.setItem("asala-hub",JSON.stringify([...hidden]))}catch(e){}};
   const hub=document.createElement("div");hub.id="hub";hub.hidden=true;
-  hub.innerHTML='<div class="hub-bar"><b>🏠 الواجهة الرئيسية</b><span class="sp"></span>'+
+  hub.innerHTML='<div class="hub-bar"><span class="sp"></span>'+
     '<button type="button" id="hubBack" hidden>› رجوع للواجهة</button>'+
-    '<button type="button" id="hubShowAll">إظهار كل البطاقات</button>'+
-    '<button type="button" id="hubClose">✖ إغلاق</button></div>'+
+    '<button type="button" id="hubShowAll">إظهار كل البطاقات</button></div>'+
     '<div id="hubHome" class="hub-home"></div><div id="hubHidden" class="hub-hidden"></div>'+
     '<div id="hubSecs"></div><div id="hubStash" hidden></div>';
   document.body.append(hub);
+  {const band=document.querySelector("header.topband");if(band)hub.prepend(band);
+   const bar=hub.querySelector(".hub-bar");
+   ["ver","bCust"].forEach(id=>{const e=$$(id);if(e)bar.prepend(e)});}
+  const pts=document.createElement("div");pts.id="paperTabSlot";pts.className="mtabs2";document.body.append(pts);
   const getEls=id=>{
     if(id==="@cmd")return[...document.querySelectorAll(".fmt [data-cmd]")];
     if(id==="@subj")return[$$("tabs")].filter(Boolean);
     if(id==="@sheet")return[document.querySelector(".sheet:not([id])")].filter(Boolean);
+    if(id==="@tabslot")return[$$("paperTabSlot")].filter(Boolean);
     const e=$$(id);return e?[e]:[];
   };
   // نقل أدوات كل قسم إلى مكانها داخل الواجهة (نفس الأزرار والأحداث)
@@ -5965,7 +5968,6 @@ applyTools();
     $$("hubSecs").append(sec);
   });
   const stash=$$("hubStash");
-  ["bRes","bPlans","bTT"].forEach(id=>getEls(id).forEach(e=>stash.append(e)));
 
   function openSec(k){
     $$("hubHome").hidden=true;$$("hubHidden").hidden=true;
@@ -6005,11 +6007,8 @@ applyTools();
   }
   function openHub(){goHome();hub.hidden=false}
   $$("hubBack").onclick=goHome;
-  $$("hubClose").onclick=()=>{hub.hidden=true};
   $$("hubShowAll").onclick=()=>{hidden.clear();saveHub();renderHome()};
-  const hb=document.createElement("button");hb.id="bHub";hb.className="g";hb.textContent="🏠 الواجهة الرئيسية";
-  hb.onclick=openHub;
-  const row=document.querySelector(".top .row1");if(row)row.prepend(hb);
+  openHub();
 })();
 
 /* ---------- voice typing ---------- */
@@ -9530,7 +9529,8 @@ function letterLabel(L,i){
 }
 function drawTabs(){
   const box=$("modeTabs");box.innerHTML="";linkLetters();
-  const q=mkBtn("📝 ورقة الأسئلة",()=>goMode("exam"));if(data.mode!=="letter")q.className="on";box.append(q);
+  const slot=$("paperTabSlot")||box;slot.innerHTML="";
+  const q=mkBtn("📝 ورقة الأسئلة",()=>goMode("exam"));if(data.mode!=="letter")q.className="on";slot.append(q);
   data.letters.forEach((L,i)=>{const b=mkBtn("📜 "+letterLabel(L,i),()=>goMode("letter",i));b.title="كتاب رسمي";if(data.mode==="letter"&&i===data.li)b.className="on";box.append(b)});
   box.append(Object.assign(mkBtn("+ كتاب رسمي جديد",()=>{linkLetters();data.letters.push(letterDefaults());goMode("letter",data.letters.length-1);toast("انضاف كتاب جديد. تتنقل بين الكتب والأسئلة من الأزرار فوگ")}),{className:"new"}));
   if(data.mode==="letter"&&data.letters.length){
