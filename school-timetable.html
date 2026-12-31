@@ -301,6 +301,10 @@ table.ex-extab tbody td .ex-subj{outline:none;min-height:18px;display:block;curs
 .ex-modal-msg{font-size:13px;color:#444;margin-bottom:14px;line-height:1.5}
 
 /* ══════════════ EXAM HALLS SEATING TOOL (prefixed hl-) ══════════════ */
+.hl-search-wrap{margin:8px 0 10px;text-align:center}
+#hl-search{width:100%;max-width:440px;padding:9px 12px;border:1.5px solid #9bb0d0;border-radius:10px;font:inherit;font-size:15px;background:#fff}
+#hl-search-res{max-width:440px;margin:6px auto 0;text-align:right;font-size:13px}
+.hl-sr{padding:6px 8px;border-bottom:1px dashed #cdd6e6;background:#f5f8fc;border-radius:6px;margin-top:4px}
 #screen-halls{display:none;height:100vh;flex-direction:column;background:var(--paper2)}
 .hl-topbar{background:#fff;border-bottom:3px solid #8a5a2a;padding:8px 14px;
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,0.06);position:sticky;top:0;z-index:50}
@@ -671,6 +675,10 @@ body.ex-printing .ex-logo-del,body.ex-printing .ex-date-ic{display:none !importa
   <div id="hl-secprint"></div>
   <div id="hl-outer">
     <div class="hl-status" id="hl-status"></div>
+    <div class="hl-search-wrap">
+      <input type="search" id="hl-search" placeholder="🔎 ابحث عن طالب أو طالبة بالاسم" oninput="hallUpdateSearch()" autocomplete="off"/>
+      <div id="hl-search-res"></div>
+    </div>
     <div id="hl-halls"></div>
   </div>
 </div>
@@ -3675,9 +3683,29 @@ function hallAssign(){
     }
   };
   const hasGrades=sec=>Array.isArray(sec.grades)&&sec.grades.length>0;
-  halls.forEach((h,hi)=>h.sections.forEach((sec,si)=>{ if(hasGrades(sec)) take(hi,si,st=>sec.grades.includes(st.grade)); }));
+  // ترتيب الصفوف حسب الترتيب اللي تختاره أنت داخل كل قطاع (أول صف تختاره ينزل أول)
+  halls.forEach((h,hi)=>h.sections.forEach((sec,si)=>{ if(hasGrades(sec)) sec.grades.forEach(g=>take(hi,si,st=>st.grade===g)); }));
   halls.forEach((h,hi)=>h.sections.forEach((sec,si)=>{ if(!hasGrades(sec)) take(hi,si,()=>true); }));
   return out;
+}
+function hallNorm(s){ return String(s==null?"":s).replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim().toLowerCase(); }
+/* بحث عن طالب: يعرض القاعة ورقم المقعد، وإذا ما انوزع يقول كذلك */
+function hallUpdateSearch(){
+  const box=document.getElementById("hl-search-res"); if(!box) return;
+  const q=hallNorm(document.getElementById("hl-search")?.value||"");
+  if(!q){ box.innerHTML=""; return; }
+  const found=[];
+  halls.forEach((h,hi)=>{
+    let seatNo=0;
+    (hallLastAssigned[hi]||[]).forEach(sec=>sec.forEach(st=>{ seatNo++; if(hallNorm(st.name).includes(q)) found.push({st,hall:(h.name||("قاعة رقم ("+(hi+1)+")")),seat:seatNo}); }));
+  });
+  let html="";
+  found.slice(0,40).forEach(f=>{ html+="<div class='hl-sr'><b>"+hallEsc(f.st.name)+"</b> — الصف: "+hallEsc(f.st.grade)+" — القاعة: "+hallEsc(f.hall)+" — المقعد رقم: "+f.seat+"</div>"; });
+  if(!found.length){
+    const inPool=hallPool.some(st=>hallNorm(st.name).includes(q));
+    html=inPool?"<div class='hl-sr'>الطالب موجود بس ما انوزع على قاعة، تأكد من اختيار الصفوف للقاطع</div>":"<div class='hl-sr'>ما لقيت طالب بهذا الاسم</div>";
+  }
+  box.innerHTML=html;
 }
 function hallGradeLabels(){ const seen=[]; hallColumns.forEach(c=>{ if(!seen.includes(c.label)) seen.push(c.label); }); return seen; }
 function hallToggleGrade(hi,si,label){
@@ -3708,8 +3736,11 @@ function hallSetSectionCount(hi,val){
 function hallSetCols(hi,si,val){ halls[hi].sections[si].cols=Math.max(1,Math.min(8,parseInt(val)||1)); hallRenderAll(); }
 function hallRegenerate(){ hallComputePairs(); hallRenderAll(); examToast('✅ أعيد التوزيع أبجدياً'); }
 
+let hallLastAssigned=[];
 function hallRenderAll(){
   const assigned=hallAssign();
+  hallLastAssigned=assigned;
+  hallUpdateSearch();
   const labels=hallGradeLabels();
   const hallsContainer=document.getElementById('hl-halls');
   hallsContainer.innerHTML='';
