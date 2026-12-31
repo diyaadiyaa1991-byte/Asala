@@ -3684,9 +3684,26 @@ function hallAssign(){
       used.add(i); out[hi][si].push(hallPool[i]); hallCount[hi]++; want--;
     }
   };
+  /* صفوف القطاع المختارة بالترتيب (أول صف تختاره = الأول):
+     كل مقعد (طاولة) = طالبين: أول صف + ثاني صف بالترتيب. إذا خلص صف، الزيادة من الصف اللي بعده بالترتيب.
+     مثال: خامس + سادس، خامس + سادس، زيادة الخامس مع الرابع. */
+  const takeOrdered=(hi,si,grades)=>{
+    const sec=halls[hi].sections[si];
+    const queues=grades.map(g=>hallPool.map((st,i)=>({st,i})).filter(x=>!used.has(x.i)&&x.st.grade===g));
+    const quota=halls[hi].count!=null?halls[hi].count-hallCount[hi]:Infinity;
+    const want=Math.min(sec.desks*2-out[hi][si].length, quota);
+    const seq=[];
+    while(seq.length<want){
+      const ne=queues.filter(q=>q.length);
+      if(!ne.length) break;
+      if(ne.length===1){ seq.push(ne[0].shift()); continue; }
+      seq.push(ne[0].shift(), ne[1].shift());
+    }
+    seq.slice(0,want).forEach(x=>{ used.add(x.i); out[hi][si].push(x.st); hallCount[hi]++; });
+  };
   const hasGrades=sec=>Array.isArray(sec.grades)&&sec.grades.length>0;
-  // ترتيب الصفوف حسب الترتيب اللي تختاره أنت داخل كل قطاع (أول صف تختاره ينزل أول)
-  halls.forEach((h,hi)=>h.sections.forEach((sec,si)=>{ if(hasGrades(sec)) sec.grades.forEach(g=>take(hi,si,st=>st.grade===g)); }));
+  // الصفوف المختارة لكل قطاع تنزل بالترتيب اللي تختاره أنت
+  halls.forEach((h,hi)=>h.sections.forEach((sec,si)=>{ if(hasGrades(sec)) takeOrdered(hi,si,sec.grades); }));
   halls.forEach((h,hi)=>h.sections.forEach((sec,si)=>{ if(!hasGrades(sec)) take(hi,si,()=>true); }));
   return out;
 }
