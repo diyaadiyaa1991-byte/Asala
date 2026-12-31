@@ -801,7 +801,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 115</span>
+    <span class="ver" id="ver">الإصدار 116</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -5945,7 +5945,7 @@ applyTools();
       ["📜 الكتاب الرسمي",["letterSheet"],true],
       ["📝 المحاضر",["bMinutes","bSC","bLetter"]],
       ["📋 الامتحانات والمعاملات",["bOral","bPhoto"]],
-      ["📊 النتائج والخطط والجدول",["bRes","bPlans","bTT"]],
+      ["📊 النتائج والخطط والجدول",["bRes","bPlans","bTT","bHalls"]],
       ["💾 الملف",["bSave","bOpen","bNew"]]
     ]}
   };
@@ -5966,6 +5966,22 @@ applyTools();
   {const band=document.querySelector("header.topband");if(band)hub.prepend(band);
    const bar=hub.querySelector(".hub-bar");
    ["ver","bCust"].forEach(id=>{const e=$$(id);if(e)bar.prepend(e)});}
+  // قاعات الامتحانات: تنفتح من جدول المدرسة مباشرة (نفس الأداة وبنفس القواعد)
+  const openHalls=()=>{
+    $("bTT").click();
+    const fr=document.querySelector("#ttov iframe");if(!fr)return;
+    const go=()=>{setTimeout(()=>{try{
+      const w=fr.contentWindow,d=fr.contentDocument,ov=$("ttov");
+      const s=d.getElementById("screen-setup");if(s)s.style.display="none";
+      // «رجوع» من القاعات يقفل النافذة مباشرة (بدون ما يفتح جدول فاضي)، وبعدها يرجع الأصل
+      const orig=w.hallGoBack;
+      w.hallGoBack=function(){w.hallGoBack=orig;d.getElementById("screen-halls").style.display="none";if(ov)ov.hidden=true};
+      w.openExamHalls();
+    }catch(e){toast("ما انفتحت القاعات، جرّب مرة ثانية")}},400)};
+    if(fr.contentDocument&&fr.contentDocument.readyState==="complete")go();else fr.addEventListener("load",go,{once:true});
+  };
+  const hbtn=document.createElement("button");hbtn.id="bHalls";hbtn.className="g";hbtn.textContent="🪑 قاعات الامتحانات";hbtn.title="قاعات الامتحانات";hbtn.onclick=openHalls;
+  document.body.append(hbtn);
   const pts=document.createElement("div");pts.id="paperTabSlot";pts.className="mtabs2";document.body.append(pts);
   const getEls=id=>{
     if(id==="@cmd")return[...document.querySelectorAll(".fmt [data-cmd]")];
