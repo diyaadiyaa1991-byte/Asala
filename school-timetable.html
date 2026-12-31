@@ -677,6 +677,7 @@ body.ex-printing .ex-logo-del,body.ex-printing .ex-date-ic{display:none !importa
     <div class="hl-status" id="hl-status"></div>
     <div class="hl-search-wrap">
       <button type="button" class="hl-tbtn hl-blue" onclick="hallImportOral()">📥 جلب الأسماء من الشفوي</button>
+      <button type="button" class="hl-tbtn" onclick="hallClearNames()">🧹 مسح كل الأسماء</button>
       <input type="search" id="hl-search" placeholder="🔎 ابحث عن طالب أو طالبة بالاسم" oninput="hallUpdateSearch()" autocomplete="off"/>
       <div id="hl-search-res"></div>
     </div>
@@ -3708,6 +3709,16 @@ function hallImportOral(){
   if(halls.length===0) hallAddHall(); else hallRenderAll();
   hallSaveState();
   examToast("✅ انسحب "+hallPool.length+" طالب من الشفوي ("+cols.length+" شعبة)");
+}
+/* مسح كل الأسماء من القاعات، والترتيب (القاعات والقطاعات وعدد الطلاب والصفوف المختارة) يبقى */
+function hallClearNames(){
+  if(!hallPool.length&&!hallColumns.length){ examToast("ما فيه أسماء أمسحها"); return; }
+  if(!confirm("تمسح كل الأسماء من القاعات؟ الترتيب (القاعات والقطاعات) يبقى")) return;
+  hallColumns=[];
+  hallPool=[];
+  hallRenderAll();
+  hallSaveState();
+  examToast("🧹 انمسحت كل الأسماء، والترتيب باقي");
 }
 /* مسح طالب من قائمة القاعات (ما يمس سجل الشفوي) */
 let hallFound=[];
