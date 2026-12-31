@@ -737,6 +737,21 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
   #plApp .pl-sheet.land .pl-sign{margin-top:8px}#plApp .pl-sheet.land .pl-sign .ln{margin-top:16px}
   #plApp .pl-sheet.land .pl-head{padding-bottom:3px;margin-bottom:4px}
 }
+
+/* طباعة / حفظ PDF: الورقة فقط، بدون الأزرار والأوامر والواجهة */
+@media print{
+  body > *:not(#hub){display:none!important}
+  #hub{position:static!important;inset:auto!important;overflow:visible!important;background:#fff!important;z-index:auto!important;height:auto!important;width:auto!important}
+  #hub .hub-bar,#hub .hub-home,#hub .hub-hidden,#hub .topband,#hub .hub-secbody{display:none!important}
+  body:not(.letter) #hub #hubSec_write{display:block!important}
+  body.letter #hub #hubSec_admin{display:block!important}
+  #hub .hub-grp{display:none!important}
+  body:not(.letter) #hub #hubSec_write .hub-grp:first-child{display:block!important}
+  body:not(.letter) #hub #hubSec_write .hub-grp:first-child>h4,#paperTabSlot{display:none!important}
+  body.letter #hub #hubSec_admin .hub-grp:has(#letterSheet){display:block!important}
+  body.letter #hub #hubSec_admin .hub-grp:has(#letterSheet)>h4{display:none!important}
+  #hub .hub-block{display:block!important;padding:0!important;margin:0!important}
+}
 </style>
 </head>
 <body>
@@ -782,7 +797,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 111</span>
+    <span class="ver" id="ver">الإصدار 112</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
