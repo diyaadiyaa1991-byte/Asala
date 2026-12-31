@@ -107,7 +107,7 @@ hr.dbl{border:0;border-top:3px double #111;margin:10px 0}
 .eq:hover{background:#fff3cd}
 
 /* dialog */
-.ov{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:50;display:grid;place-items:center;padding:12px}
+.ov{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:90;display:grid;place-items:center;padding:12px}
 .dlg{background:#fff;color:#111;border-radius:10px;width:min(680px,100%);max-height:94vh;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
 .dlg h3{margin:0;font-size:18px}
 .mfwrap{display:flex;flex-direction:column;gap:6px}
@@ -194,10 +194,40 @@ table.tb td:focus-within,table.tb th:focus-within{outline:2px solid #f0b429;outl
 .tprev{display:grid;gap:2px;direction:rtl;max-height:160px;overflow:hidden}
 .tprev i{display:block;height:14px;border:1px solid #9aa1ab;background:#fff}
 .tprev i.h{background:#d5dbe1}
-.tbar{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:40;background:var(--bar);color:#fff;border-radius:10px;padding:6px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;box-shadow:0 4px 14px rgb(0 0 0/.3);font-size:13px}
+.tbar{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:90;background:var(--bar);color:#fff;border-radius:10px;padding:6px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;box-shadow:0 4px 14px rgb(0 0 0/.3);font-size:13px}
 .tbar button{background:#33475b;padding:4px 10px;font-size:13px}
 .tbar button.r{background:var(--danger)}
 /* toolbar customisation */
+#hub{position:fixed;inset:0;z-index:85;background:#eef2f7;overflow:auto;font-family:system-ui,"Noto Naskh Arabic",sans-serif;direction:rtl;color:#1d2a36}
+#hub [hidden]{display:none!important}
+.hub-bar{position:sticky;top:0;z-index:2;background:#1f5f8b;color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px}
+.hub-bar .sp{flex:1}
+.hub-bar button{font:inherit;font-size:13px;border:0;border-radius:8px;padding:7px 12px;background:#fff;color:#1f5f8b;cursor:pointer}
+.hub-home{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;padding:16px}
+.hub-card{position:relative;background:#fff;border-radius:18px;box-shadow:0 2px 10px rgba(0,0,0,.07);padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.hub-chk{font-size:12px;color:#56697a;display:flex;gap:4px;align-items:center;align-self:flex-start}
+.hub-open{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.hub-open:focus-visible{outline:2px solid #1f5f8b;border-radius:12px}
+.hub-ic{width:58px;height:58px;border-radius:14px;background:#dfeaf5;display:flex;align-items:center;justify-content:center;font-size:30px}
+.hub-card b{font-size:16px}
+.hub-card small{color:#56697a;font-size:12px;line-height:1.6}
+.hub-go{align-self:flex-start;background:#eef4fa;color:#1f5f8b;border-radius:999px;padding:4px 12px;font-size:13px;margin-top:4px}
+.hub-hidden{padding:0 16px 16px;font-size:13px;color:#56697a;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hub-hidden button{font:inherit;font-size:12px;border:1px dashed #1f5f8b;background:#fff;color:#1f5f8b;border-radius:999px;padding:4px 10px;cursor:pointer}
+.hub-secbody{padding:8px 12px 16px}
+.hub-grp{background:#fff;border-radius:14px;padding:10px 12px;margin:10px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.hub-grp h4{margin:0 0 8px;font-size:15px;color:#1f5f8b}
+.hub-items{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hub-full{padding:8px 6px;overflow-x:auto}
+.hub-block{display:block}
+.hub-block .tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}
+.hub-block .sheet{width:100%}
+.hub-items button{font:inherit;font-size:13px;border:0;border-radius:8px;padding:6px 10px;background:#eef4fa;color:#1d2a36;cursor:pointer}
+.hub-items button.r{background:#fde8e8;color:#9b1c1c}
+.hub-items select,.hub-items input{font:inherit;font-size:13px;border-radius:6px;padding:4px}
+.hub-items .sym{width:100%}
+.hub-items .qdiac button{background:#fff;color:#111}
+#bHub{font-weight:bold}
 .uhide{display:none!important}
 button.cust{background:#f0b429;color:#111}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
@@ -217,7 +247,7 @@ button.wa{background:#1f8a4c}
 #bMic.on{background:#c0392b;animation:vp 1.2s infinite}
 @keyframes vp{50%{box-shadow:0 0 0 6px rgb(192 57 43/.35)}}
 @media (prefers-reduced-motion:reduce){#bMic.on{animation:none}}
-.vpanel{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:45;width:min(560px,calc(100% - 24px));background:var(--bar);color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 20px rgb(0 0 0/.35);display:flex;flex-direction:column;gap:8px}
+.vpanel{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:90;width:min(560px,calc(100% - 24px));background:var(--bar);color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 20px rgb(0 0 0/.35);display:flex;flex-direction:column;gap:8px}
 .vtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .vtop span#vstate{flex:1;font-size:14px}
 .vtop select{font:inherit;font-size:13px;border-radius:6px;padding:3px}
@@ -329,7 +359,7 @@ body.twin .page::before,#frameP{display:none}
 .ansp select{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--accent);padding:2px}
 .ansp .ansp-h{font-weight:700}
 .ansb.on{background:var(--accent);color:#fff}
-.vhov{position:fixed;inset:0;background:rgb(0 0 0/.5);z-index:60;display:grid;place-items:center;padding:10px}
+.vhov{position:fixed;inset:0;background:rgb(0 0 0/.5);z-index:90;display:grid;place-items:center;padding:10px}
 .vhov[hidden]{display:none}
 .vhbox{background:#fff;color:#1b1f24;width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:12px;padding:14px 16px;box-shadow:0 10px 40px rgb(0 0 0/.3);font-size:14px;line-height:1.7}
 .vhbox h3{margin:0 0 6px;font-size:17px;color:var(--accent)}
@@ -369,7 +399,7 @@ body.twin .page::before,#frameP{display:none}
 .klm-grade td[contenteditable]{font-weight:700;outline:none}
 </style>
 <style>/* oral record sheets (الشفوي) */
-.orfull{position:fixed;inset:0;z-index:80;background:#eef2f6;overflow:auto;font-family:"Amiri","Noto Naskh Arabic",serif;direction:rtl}
+.orfull{position:fixed;inset:0;z-index:90;background:#eef2f6;overflow:auto;font-family:"Amiri","Noto Naskh Arabic",serif;direction:rtl}
 .orfull[hidden]{display:none}
 .orbar{position:sticky;top:0;z-index:2;background:#1f5f8b;color:#fff;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;font:14px system-ui,sans-serif}
 .orbar button,.orb{font:inherit;font-size:13px;border:0;border-radius:7px;padding:6px 10px;background:#fff;color:#1f5f8b;cursor:pointer}
@@ -416,7 +446,7 @@ body.orprint .orfull:not([hidden]){position:static!important;background:#fff!imp
 body.orprint .noprint{display:none!important}
 body.orprint .orpages{padding:0;gap:0;display:block}
 body.orprint .orp{box-shadow:none;transform:none;page-break-after:always;break-after:page;width:210mm;height:297mm;padding:9mm 9mm}
-.phfull{position:fixed;inset:0;z-index:80;background:#eef2f6;overflow:auto;font-family:"Amiri","Noto Naskh Arabic",serif;direction:rtl}
+.phfull{position:fixed;inset:0;z-index:90;background:#eef2f6;overflow:auto;font-family:"Amiri","Noto Naskh Arabic",serif;direction:rtl}
 .phfull [hidden]{display:none!important}
 .phbar{position:sticky;top:0;z-index:2;background:#1f5f8b;color:#fff;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;font:14px system-ui,sans-serif}
 .phbar button,.phbtns button{font:inherit;font-size:13px;border:0;border-radius:7px;padding:6px 10px;background:#fff;color:#1f5f8b;cursor:pointer}
@@ -586,7 +616,7 @@ body.orprint #mhov .orpages{padding:0;margin:0;display:block}
 body.orprint #mhov .mhp{box-shadow:none;margin:0;page-break-after:auto}
 </style>
 <style>/* ===================== teacher plans (الخطط) ===================== */
-#plApp{position:fixed;inset:0;z-index:35;background:#eef1f5;overflow:auto;-webkit-overflow-scrolling:touch;color:#111}
+#plApp{position:fixed;inset:0;z-index:90;background:#eef1f5;overflow:auto;-webkit-overflow-scrolling:touch;color:#111}
 #plApp[hidden]{display:none}
 body.plmode{overflow:hidden}
 body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.plmode>#frameP,body.plmode>#bShow{display:none!important}
@@ -681,10 +711,10 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
 .pl-sign div{padding-top:6px}
 .pl-sign .ln{display:block;border-top:1px dotted #555;margin:26px 12px 0}
 .pl-sheet .eq{cursor:pointer}
-.pl-tools{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:36;background:#123a52;border-radius:12px;padding:6px;display:flex;gap:5px;flex-wrap:wrap;justify-content:center;box-shadow:0 4px 16px rgb(0 0 0/.3);max-width:calc(100% - 16px)}
+.pl-tools{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:90;background:#123a52;border-radius:12px;padding:6px;display:flex;gap:5px;flex-wrap:wrap;justify-content:center;box-shadow:0 4px 16px rgb(0 0 0/.3);max-width:calc(100% - 16px)}
 .pl-tools button{background:#24597a;font-size:13px;padding:6px 9px}
 .pl-tools[hidden]{display:none}
-.pl-load{position:fixed;inset:0;z-index:60;background:rgb(255 255 255/.7);display:grid;place-items:center;font-size:18px;font-weight:700;color:#123a52}
+.pl-load{position:fixed;inset:0;z-index:90;background:rgb(255 255 255/.7);display:grid;place-items:center;font-size:18px;font-weight:700;color:#123a52}
 .pl-load[hidden]{display:none}
 @media (max-width:600px){.pl-bar h2{font-size:15px;width:100%;margin:0}.pl-types{grid-template-columns:repeat(2,1fr)}}
 @media print{
@@ -752,7 +782,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 107</span>
+    <span class="ver" id="ver">الإصدار 110</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -5861,7 +5891,7 @@ const PRESETS=[
 ];
 function applyTools(){
   const h=new Set(ui.hideTools||[]);
-  TOOLS.forEach(([k,,sels])=>sels.forEach(s=>document.querySelectorAll(".top "+s).forEach(el=>el.classList.toggle("uhide",h.has(k)))));
+  TOOLS.forEach(([k,,sels])=>sels.forEach(s=>document.querySelectorAll(".top "+s+", #hub "+s).forEach(el=>el.classList.toggle("uhide",h.has(k)))));
 }
 function drawCust(){
   const h=new Set(ui.hideTools||[]);const g=$("custGrid");g.innerHTML="";
@@ -5877,6 +5907,110 @@ $("custOk").onclick=()=>$("custOv").hidden=true;
 $("custAll").onclick=()=>{ui.hideTools=[];saveUi();applyTools();drawCust()};
 $("custOv").addEventListener("click",e=>{if(e.target===$("custOv"))$("custOv").hidden=true});
 applyTools();
+/* ===== الواجهة الرئيسية بالبطاقات: كتابة الأسئلة، الإدارة، الملف ===== */
+(function hubBuild(){
+  const $$=id=>document.getElementById(id);
+  const SECS={
+    write:{groups:[
+      ["📚 المواد",["@subj"],true],
+      ["📄 ورقة الأسئلة",["@sheet"],true],
+      ["✍️ الأسئلة والصفحات",["bAddQ","bAddPg","bDelPg","bTwin","bLang","enTpl","bUndo","bRedo"]],
+      ["🧮 المعادلات والرموز",["bEq","bChem","sym"]],
+      ["🖼️ الجداول والصور والأشكال",["bTbl","bImg","bShape","bFrm","bMic","bCmds","bQuran"]],
+      ["🔤 الخط والهوامش والحركات",["@cmd","bRtl","bLtr","qdiac","fsize","marSel","orSel","lines"]],
+      ["🏷️ الكليشة والبيانات",["bKl","bKlType","bTch"]],
+      ["🖨️ الطباعة والإرسال",["bPrint","bWord","bWa"]]
+    ]},
+    admin:{groups:[
+      ["📝 المحاضر والكتب الرسمية",["bMinutes","bSC","bLetter"]],
+      ["📋 الامتحانات والمعاملات",["bOral","bPhoto"]]
+    ]},
+    files:{groups:[["💾 الملف",["bSave","bOpen","bNew"]]]}
+  };
+  const CARDS=[
+    {k:"write",ic:"✏️",t:"كتابة الأسئلة",s:"الخط والهوامش، الرموز والمعادلات، الطباعة PDF، واتساب، الكليشة",sec:"write"},
+    {k:"admin",ic:"🏛️",t:"الإدارة",s:"المحضر، سجل السيطرة، الكتب الرسمية، الشفوي، صور المعاملة",sec:"admin"},
+    {k:"files",ic:"💾",t:"الملف",s:"حفظ الملف، فتح ملف، امتحان جديد",sec:"files"},
+    {k:"res",ic:"📊",t:"النتائج",s:"جدول النتائج وتصديرها",btn:"bRes"},
+    {k:"plans",ic:"📘",t:"الخطط",s:"يومية، أسبوعية، شهرية، فصلية، سنوية",btn:"bPlans"},
+    {k:"tt",ic:"📅",t:"جدول المدرسة",s:"الجدول الأسبوعي",btn:"bTT"}
+  ];
+  let hidden=new Set();
+  try{hidden=new Set(JSON.parse(localStorage.getItem("asala-hub")||"[]"))}catch(e){}
+  const saveHub=()=>{try{localStorage.setItem("asala-hub",JSON.stringify([...hidden]))}catch(e){}};
+  const hub=document.createElement("div");hub.id="hub";hub.hidden=true;
+  hub.innerHTML='<div class="hub-bar"><b>🏠 الواجهة الرئيسية</b><span class="sp"></span>'+
+    '<button type="button" id="hubBack" hidden>› رجوع للواجهة</button>'+
+    '<button type="button" id="hubShowAll">إظهار كل البطاقات</button>'+
+    '<button type="button" id="hubClose">✖ إغلاق</button></div>'+
+    '<div id="hubHome" class="hub-home"></div><div id="hubHidden" class="hub-hidden"></div>'+
+    '<div id="hubSecs"></div><div id="hubStash" hidden></div>';
+  document.body.append(hub);
+  const getEls=id=>{
+    if(id==="@cmd")return[...document.querySelectorAll(".fmt [data-cmd]")];
+    if(id==="@subj")return[$$("tabs")].filter(Boolean);
+    if(id==="@sheet")return[document.querySelector(".sheet:not([id])")].filter(Boolean);
+    const e=$$(id);return e?[e]:[];
+  };
+  // نقل أدوات كل قسم إلى مكانها داخل الواجهة (نفس الأزرار والأحداث)
+  Object.keys(SECS).forEach(k=>{
+    const sec=document.createElement("div");sec.className="hub-secbody";sec.id="hubSec_"+k;sec.hidden=true;
+    SECS[k].groups.forEach(([t,ids,full])=>{
+      const g=document.createElement("div");g.className="hub-grp"+(full?" hub-full":"");
+      const h=document.createElement("h4");h.textContent=t;
+      const items=document.createElement("div");items.className=full?"hub-block":"hub-items";
+      ids.forEach(id=>getEls(id).forEach(e=>items.append(e)));
+      if(items.children.length){g.append(h,items);sec.append(g)}
+    });
+    $$("hubSecs").append(sec);
+  });
+  const stash=$$("hubStash");
+  ["bRes","bPlans","bTT"].forEach(id=>getEls(id).forEach(e=>stash.append(e)));
+
+  function openSec(k){
+    $$("hubHome").hidden=true;$$("hubHidden").hidden=true;
+    document.querySelectorAll(".hub-secbody").forEach(s=>s.hidden=s.id!=="hubSec_"+k);
+    $$("hubBack").hidden=false;hub.scrollTop=0;
+  }
+  function goHome(){
+    document.querySelectorAll(".hub-secbody").forEach(s=>s.hidden=true);
+    $$("hubHome").hidden=false;$$("hubHidden").hidden=false;$$("hubBack").hidden=true;
+    renderHome();
+  }
+  function renderHome(){
+    const home=$$("hubHome");home.innerHTML="";
+    CARDS.filter(c=>!hidden.has(c.k)).forEach(c=>{
+      const d=document.createElement("div");d.className="hub-card";
+      d.innerHTML='<label class="hub-chk"><input type="checkbox" checked> ظاهرة</label>'+
+        '<button type="button" class="hub-open"><span class="hub-ic"></span><b></b><small></small><span class="hub-go">فتح ‹</span></button>';
+      d.querySelector(".hub-ic").textContent=c.ic;
+      d.querySelector("b").textContent=c.t;
+      d.querySelector("small").textContent=c.s;
+      d.querySelector(".hub-chk input").onchange=()=>{hidden.add(c.k);saveHub();renderHome()};
+      d.querySelector(".hub-open").onclick=()=>{
+        if(c.sec){openSec(c.sec);return}
+        hub.hidden=true;const b=$$(c.btn);if(b)b.click();
+      };
+      home.append(d);
+    });
+    const hd=$$("hubHidden");hd.innerHTML="";
+    if(hidden.size){
+      hd.append("البطاقات المخفية: ");
+      CARDS.filter(c=>hidden.has(c.k)).forEach(c=>{
+        const b=document.createElement("button");b.type="button";b.textContent=c.ic+" "+c.t+" ＋ إظهار";
+        b.onclick=()=>{hidden.delete(c.k);saveHub();renderHome()};
+        hd.append(b);
+      });
+    }
+  }
+  function openHub(){goHome();hub.hidden=false}
+  $$("hubBack").onclick=goHome;
+  $$("hubClose").onclick=()=>{hub.hidden=true};
+  $$("hubShowAll").onclick=()=>{hidden.clear();saveHub();renderHome()};
+  const hb=document.createElement("button");hb.id="bHub";hb.className="g";hb.textContent="🏠 الواجهة الرئيسية";
+  hb.onclick=openHub;
+  const row=document.querySelector(".top .row1");if(row)row.prepend(hb);
+})();
 
 /* ---------- voice typing ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
