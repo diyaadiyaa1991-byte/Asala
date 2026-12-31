@@ -770,7 +770,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="plans" id="bPlans">📘 الخطط</button>
     <button class="p" id="bPrint">🖨️ طباعة</button>
     <button class="p" id="bWord">📄 Word</button>
-    <button class="p wa" id="bWa">📤 إرسال Word واتساب</button>
+    <button class="p wa" id="bWa">📤 إرسال PDF واتساب</button>
     <button class="g" id="bAddQ">➕ سؤال</button>
     <button class="g" id="bAddPg">📄 إضافة ورقة</button>
     <button class="r" id="bDelPg">🗑️ إزالة ورقة</button>
@@ -801,7 +801,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
     <button class="r" id="bNew">🗒️ امتحان جديد</button>
     <button id="bCust" class="cust">⚙️ تخصيص الأدوات</button>
     <span class="sp"></span>
-    <span class="ver" id="ver">الإصدار 114</span>
+    <span class="ver" id="ver">الإصدار 115</span>
     <span class="saved" id="saved">محفوظ تلقائياً ✓</span>
   </div>
   <div class="fmt">
@@ -1006,7 +1006,7 @@ body.plmode>.top,body.plmode>.sheet,body.plmode>#twinTag,body.plmode>.tbar,body.
 </div>
 <div class="ov" id="waOv" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="waT" style="width:min(420px,100%)">
-    <h3 id="waT">📤 ملف Word جاهز</h3>
+    <h3 id="waT">📤 ملف PDF جاهز</h3>
     <div class="help" id="waMsg">اضغط «إرسال» واختار واتساب من القائمة.</div>
     <div class="acts"><button class="p" id="waGo" style="background:#1f8a4c">📤 إرسال</button><button id="waSave">💾 حفظ بالجهاز</button><button id="waClose">سد</button></div>
   </div>
@@ -5890,7 +5890,7 @@ $("bLtr").onclick=()=>setDir("ltr");
 /* ---------- toolbar customisation (per device) ---------- */
 const TOOLS=[
   ["plans","📘 الخطط (يومية، أسبوعية، شهرية، فصلية، سنوية)",["#bPlans"]],
-  ["print","🖨️ طباعة",["#bPrint"]],["word","📄 Word",["#bWord"]],["wa","📤 إرسال Word واتساب",["#bWa"]],["addq","➕ سؤال",["#bAddQ"]],
+  ["print","🖨️ طباعة",["#bPrint"]],["word","📄 Word",["#bWord"]],["wa","📤 إرسال PDF واتساب",["#bWa"]],["addq","➕ سؤال",["#bAddQ"]],
   ["pages","📄 إضافة / إزالة ورقة",["#bAddPg","#bDelPg"]],["eq","∑ معادلة",["#bEq"]],["chem","⚗️ معادلة كيميائية",["#bChem"]],
   ["tbl","▦ جدول",["#bTbl"]],["img","🖼️ صورة",["#bImg"]],["shape","📐 شكل",["#bShape"]],["mic","🎤 إملاء صوتي",["#bMic"]],
   ["file","💾 حفظ ملف / 📂 فتح ملف",["#bSave","#bOpen"]],["twin","📑 نسختين بالورقة",["#bTwin"]],["frame","🔲 إطار",["#bFrm"]],
@@ -9457,7 +9457,7 @@ let waFile=null;
    then the PDF is saved to the phone and the teacher attaches it from WhatsApp */
 async function waFallback(why){
   const ok=await download(waFile.name,waFile);
-  $("waT").textContent=ok?"💾 انحفظ ملف Word بالجهاز":"📤 ملف Word جاهز";
+  $("waT").textContent=ok?"💾 انحفظ ملف PDF بالجهاز":"📤 ملف PDF جاهز";
   $("waMsg").innerHTML="";
   const p=document.createElement("div");p.textContent=(why||"هذا المتصفح ما يسمح يرسل الملف مباشرة لواتساب.")+" "+(ok?"انحفظ الملف «"+waFile.name+"» بالتنزيلات. أرسله هيچ:":"احفظ الملف وأرسله هيچ:");
   const ol=document.createElement("ol");ol.style.cssText="margin:6px 0 0;padding-inline-start:20px;line-height:1.9";
@@ -9472,12 +9472,12 @@ async function waShare(){
   catch(e){if(e&&e.name==="AbortError")return; // the teacher closed the share menu
     waFallback()}
 }
-function waReset(){$("waT").textContent="📤 ملف Word جاهز";$("waGo").textContent="📤 إرسال";delete $("waGo").dataset.mode}
+function waReset(){$("waT").textContent="📤 ملف PDF جاهز";$("waGo").textContent="📤 إرسال";delete $("waGo").dataset.mode}
 $("bWa").onclick=async()=>{
-  const b=$("bWa");b.disabled=true;const old=b.textContent;b.textContent="⏳ يجهّز Word…";
+  const b=$("bWa");b.disabled=true;const old=b.textContent;b.textContent="⏳ يجهّز PDF…";
   try{
-    const blob=await buildDocx();const name=fileName(".docx");
-    waFile=new File([blob],name,{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+    const blob=await buildPdf();const name=fileName(".pdf");
+    waFile=new File([blob],name,{type:"application/pdf"});
     const can=navigator.canShare&&navigator.canShare({files:[waFile]});
     if(!can){waReset();await waFallback();return}
     waReset();
@@ -9488,11 +9488,11 @@ $("bWa").onclick=async()=>{
       // making the PDF took a while, so the phone wants one more tap before sharing
       $("waMsg").textContent="الملف «"+name+"» جاهز. اضغط «إرسال» واختار واتساب.";$("waOv").hidden=false;
     }
-  }catch(e){console.error(e);toast("صار خطأ بتجهيز ملف Word، جرّب مرة ثانية")}
+  }catch(e){console.error(e);toast("صار خطأ بتجهيز ملف PDF، جرّب مرة ثانية")}
   finally{b.disabled=false;b.textContent=old}
 };
 $("waGo").onclick=waShare;
-$("waSave").onclick=async()=>{if(waFile&&await download(waFile.name,waFile))toast("انحفظ ملف Word");$("waOv").hidden=true};
+$("waSave").onclick=async()=>{if(waFile&&await download(waFile.name,waFile))toast("انحفظ ملف PDF");$("waOv").hidden=true};
 $("waClose").onclick=()=>$("waOv").hidden=true;
 
 /* ---------- official letter (كتاب رسمي) ---------- */
