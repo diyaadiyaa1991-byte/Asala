@@ -676,6 +676,7 @@ body.ex-printing .ex-logo-del,body.ex-printing .ex-date-ic{display:none !importa
   <div id="hl-outer">
     <div class="hl-status" id="hl-status"></div>
     <div class="hl-search-wrap">
+      <button type="button" class="hl-tbtn hl-blue" onclick="hallImportOral()">📥 جلب الأسماء من الشفوي</button>
       <input type="search" id="hl-search" placeholder="🔎 ابحث عن طالب أو طالبة بالاسم" oninput="hallUpdateSearch()" autocomplete="off"/>
       <div id="hl-search-res"></div>
     </div>
@@ -3690,6 +3691,36 @@ function hallAssign(){
 }
 function hallNorm(s){ return String(s==null?"":s).replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim().toLowerCase(); }
 /* بحث عن طالب: يعرض القاعة ورقم المقعد، وإذا ما انوزع يقول كذلك */
+/* جلب الأسماء من سجل الشفوي (نفس البيانات المحفوظة بالبرنامج الرئيسي) */
+function hallImportOral(){
+  let O=null;
+  try{ const d=JSON.parse(localStorage.getItem("exam-writer-sci-v1")||"null"); O=d&&d.oral; }catch(e){}
+  if(!O||!Array.isArray(O.secs)){ examToast("❌ ما لقيت شعب بالشفوي. أضف الشعب بسجل الشفوي أولاً"); return; }
+  const cols=O.secs.map(s=>{
+    const label=(s.cls?String(s.cls):"")+(s.sec?((s.cls?" - ":"")+"شعبة "+s.sec):"")||"بدون اسم";
+    return {label, names:hallSortAr((s.st||[]).map(x=>String(x==null?"":x).trim()).filter(Boolean))};
+  }).filter(c=>c.names.length);
+  if(!cols.length){ examToast("❌ الشعب بالشفوي ما فيها أسماء"); return; }
+  hallColumns=cols;
+  const labelsNow=hallGradeLabels();
+  halls.forEach(h=>h.sections.forEach(sec=>{ if(Array.isArray(sec.grades)) sec.grades=sec.grades.filter(g=>labelsNow.includes(g)); }));
+  hallComputePairs();
+  if(halls.length===0) hallAddHall(); else hallRenderAll();
+  hallSaveState();
+  examToast("✅ انسحب "+hallPool.length+" طالب من الشفوي ("+cols.length+" شعبة)");
+}
+/* مسح طالب من قائمة القاعات (ما يمس سجل الشفوي) */
+let hallFound=[];
+function hallDeleteFound(i){
+  const f=hallFound[i]; if(!f) return;
+  const col=hallColumns.find(c=>c.label===f.label);
+  if(col){ const k=col.names.indexOf(f.name); if(k>=0) col.names.splice(k,1); }
+  hallColumns=hallColumns.filter(c=>c.names.length>0);
+  hallComputePairs();
+  hallRenderAll();
+  hallSaveState();
+  examToast("🗑️ انمسح "+f.name+" من القاعات");
+}
 function hallUpdateSearch(){
   const box=document.getElementById("hl-search-res"); if(!box) return;
   const q=hallNorm(document.getElementById("hl-search")?.value||"");
@@ -3699,8 +3730,9 @@ function hallUpdateSearch(){
     let seatNo=0;
     (hallLastAssigned[hi]||[]).forEach(sec=>sec.forEach(st=>{ seatNo++; if(hallNorm(st.name).includes(q)) found.push({st,hall:(h.name||("قاعة رقم ("+(hi+1)+")")),seat:seatNo}); }));
   });
+  hallFound=found.slice(0,40).map(f=>({label:f.st.grade,name:f.st.name}));
   let html="";
-  found.slice(0,40).forEach(f=>{ html+="<div class='hl-sr'><b>"+hallEsc(f.st.name)+"</b> — الصف: "+hallEsc(f.st.grade)+" — القاعة: "+hallEsc(f.hall)+" — المقعد رقم: "+f.seat+"</div>"; });
+  found.slice(0,40).forEach((f,i)=>{ html+="<div class='hl-sr'><b>"+hallEsc(f.st.name)+"</b> — الصف: "+hallEsc(f.st.grade)+" — القاعة: "+hallEsc(f.hall)+" — المقعد رقم: "+f.seat+" <button type='button' class='hl-mini del' onclick='hallDeleteFound("+i+")'>🗑️ مسح</button></div>"; });
   if(!found.length){
     const inPool=hallPool.some(st=>hallNorm(st.name).includes(q));
     html=inPool?"<div class='hl-sr'>الطالب موجود بس ما انوزع على قاعة، تأكد من اختيار الصفوف للقاطع</div>":"<div class='hl-sr'>ما لقيت طالب بهذا الاسم</div>";
