@@ -3704,7 +3704,9 @@ function hallAssign(){
   const hasGrades=sec=>Array.isArray(sec.grades)&&sec.grades.length>0;
   // الصفوف المختارة لكل قطاع تنزل بالترتيب اللي تختاره أنت
   halls.forEach((h,hi)=>h.sections.forEach((sec,si)=>{ if(hasGrades(sec)) takeOrdered(hi,si,sec.grades); }));
-  halls.forEach((h,hi)=>h.sections.forEach((sec,si)=>{ if(!hasGrades(sec)) take(hi,si,()=>true); }));
+  // القطاعات اللي ما اخترت فيها صفوف: كل الصفوف من الأول إلى السادس، بنفس قاعدة الطاولتين
+  const allGradesSorted=hallSortGrades(hallGradeLabels());
+  halls.forEach((h,hi)=>h.sections.forEach((sec,si)=>{ if(!hasGrades(sec)) takeOrdered(hi,si,allGradesSorted); }));
   return out;
 }
 function hallNorm(s){ return String(s==null?"":s).replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim().toLowerCase(); }
@@ -3766,6 +3768,12 @@ function hallUpdateSearch(){
     html=inPool?"<div class='hl-sr'>الطالب موجود بس ما انوزع على قاعة، تأكد من اختيار الصفوف للقاطع</div>":"<div class='hl-sr'>ما لقيت طالب بهذا الاسم</div>";
   }
   box.innerHTML=html;
+}
+/* ترتيب الصفوف من الأول إلى السادس (حسب الاسم، والشعبة/النوع يبقى ترتيب أبجدي) */
+const HALL_ORD=['الاول','الثاني','الثالث','الرابع','الخامس','السادس'];
+function hallSortGrades(labels){
+  const rk=l=>{ const s=hallNorm(l); const i=HALL_ORD.findIndex(o=>s.includes(o)); return i<0?99:i; };
+  return [...labels].sort((a,b)=>rk(a)-rk(b)||a.localeCompare(b,'ar'));
 }
 function hallGradeLabels(){ const seen=[]; hallColumns.forEach(c=>{ if(!seen.includes(c.label)) seen.push(c.label); }); return seen; }
 function hallToggleGrade(hi,si,label){
